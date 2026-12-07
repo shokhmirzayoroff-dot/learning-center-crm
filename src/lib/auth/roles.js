@@ -10,13 +10,6 @@ export const ROLE_HOME = {
   student: "/student",
 };
 
-export const ROLE_LABEL = {
-  super_admin: "Super admin",
-  admin: "Admin",
-  teacher: "Teacher",
-  student: "Student",
-};
-
 export function homeForRole(role) {
   return ROLE_HOME[role] ?? "/login";
 }
