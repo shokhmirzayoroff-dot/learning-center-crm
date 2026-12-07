@@ -26,6 +26,8 @@ const en = {
     users: "Users",
     groups: "Groups",
     language: "Language",
+    darkMode: "Dark mode",
+    lightMode: "Light mode",
   },
   dashboard: {
     welcome: "Welcome, {name}",

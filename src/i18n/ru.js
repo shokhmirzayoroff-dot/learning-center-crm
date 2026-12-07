@@ -26,6 +26,8 @@ const ru = {
     users: "Пользователи",
     groups: "Группы",
     language: "Язык",
+    darkMode: "Тёмная тема",
+    lightMode: "Светлая тема",
   },
   dashboard: {
     welcome: "Добро пожаловать, {name}",

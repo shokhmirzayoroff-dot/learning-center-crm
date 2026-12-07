@@ -8,7 +8,7 @@ export default async function LanguageSwitcher() {
   const t = await getT();
 
   return (
-    <form action={setLocale} aria-label={t("nav.language")} className="flex rounded-lg border border-zinc-300 text-xs">
+    <form action={setLocale} aria-label={t("nav.language")} className="flex rounded-lg border border-line-strong text-xs">
       {LOCALES.map((locale) => (
         <button
           key={locale}
@@ -18,7 +18,7 @@ export default async function LanguageSwitcher() {
           title={LOCALE_NAMES[locale]}
           aria-pressed={locale === current}
           className={`px-2 py-1.5 font-medium first:rounded-l-lg last:rounded-r-lg ${
-            locale === current ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100"
+            locale === current ? "bg-primary text-on-primary" : "text-muted hover:bg-soft"
           }`}
         >
           {LOCALE_SHORT[locale]}

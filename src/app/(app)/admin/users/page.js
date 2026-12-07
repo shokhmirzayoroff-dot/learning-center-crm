@@ -5,6 +5,12 @@ import { manageableRoles, STAFF_ROLES } from "@/lib/permissions";
 import { listUsers } from "@/lib/users";
 import { ButtonLink, PageHeader, StatusBadge, inputClass } from "@/components/ui";
 
+const ROLE_BADGE = {
+  admin: "bg-primary-soft text-primary",
+  teacher: "bg-secondary-soft text-secondary",
+  student: "bg-accent-soft text-accent",
+};
+
 export async function generateMetadata() {
   const t = await getT();
   return { title: t("users.title") };
@@ -40,26 +46,26 @@ export default async function UsersPage({ searchParams }) {
           <option value="active">{t("common.active")}</option>
           <option value="inactive">{t("common.inactive")}</option>
         </select>
-        <button type="submit" className="rounded-lg border border-zinc-300 bg-white px-4 py-2 hover:bg-zinc-100">
+        <button type="submit" className="rounded-lg border border-line-strong bg-surface px-4 py-2 hover:bg-soft">
           {t("common.search")}
         </button>
       </form>
 
       {users.length === 0 ? (
-        <p className="text-sm text-zinc-600">{t("users.empty")}</p>
+        <p className="text-sm text-muted">{t("users.empty")}</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl bg-white shadow-sm ring-1 ring-zinc-200">
+        <ul className="divide-y divide-line rounded-xl bg-surface shadow-sm ring-1 ring-line">
           {users.map((u) => (
             <li key={u.id}>
-              <Link href={`/admin/users/${u.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-zinc-50">
+              <Link href={`/admin/users/${u.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft">
                 <div className="min-w-0">
                   <div className="truncate font-medium">{u.full_name}</div>
-                  <div className="truncate text-sm text-zinc-600">
+                  <div className="truncate text-sm text-muted">
                     @{u.username}{u.phone && ` · ${u.phone}`}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-sm">
-                  <span className="text-zinc-600">{t(`roles.${u.role}`)}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_BADGE[u.role]}`}>{t(`roles.${u.role}`)}</span>
                   <StatusBadge active={u.is_active} labels={statusLabels} />
                 </div>
               </Link>

@@ -26,6 +26,8 @@ const uz = {
     users: "Foydalanuvchilar",
     groups: "Guruhlar",
     language: "Til",
+    darkMode: "Tungi rejim",
+    lightMode: "Kunduzgi rejim",
   },
   dashboard: {
     welcome: "Xush kelibsiz, {name}",

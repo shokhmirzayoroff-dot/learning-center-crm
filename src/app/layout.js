@@ -1,5 +1,6 @@
 import "./globals.css";
 import { getLocale, getT } from "@/i18n";
+import { getTheme } from "@/lib/theme";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -15,10 +16,11 @@ export const viewport = {
 
 export default async function RootLayout({ children }) {
   const locale = await getLocale();
+  const theme = await getTheme();
 
   return (
-    <html lang={locale} className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900">
+    <html lang={locale} data-theme={theme} className="h-full antialiased">
+      <body className="flex min-h-full flex-col bg-bg text-fg">
         {children}
       </body>
     </html>

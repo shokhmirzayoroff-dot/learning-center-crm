@@ -27,7 +27,7 @@ export default async function EditUserPage({ params, searchParams }) {
       <PageHeader title={user.full_name} back={{ href: "/admin/users", label: t("users.title") }} />
 
       {justCreated && (
-        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{t("users.created")}</p>
+        <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{t("users.created")}</p>
       )}
 
       <Card>
@@ -46,14 +46,14 @@ export default async function EditUserPage({ params, searchParams }) {
             <button
               type="submit"
               className={`rounded-lg px-4 py-2 text-sm font-medium ${
-                user.is_active ? "border border-red-300 text-red-700 hover:bg-red-50" : "bg-zinc-900 text-white hover:bg-zinc-700"
+                user.is_active ? "border border-danger/40 text-danger hover:bg-danger-soft" : "bg-primary text-on-primary hover:bg-primary-hover"
               }`}
             >
               {user.is_active ? t("common.deactivate") : t("common.activate")}
             </button>
           </form>
         </div>
-        {!user.is_active && <p className="mt-2 text-sm text-zinc-600">{t("users.deactivated")}</p>}
+        {!user.is_active && <p className="mt-2 text-sm text-muted">{t("users.deactivated")}</p>}
       </Card>
     </div>
   );

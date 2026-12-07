@@ -18,13 +18,13 @@ export default async function TeacherPage() {
       <section>
         <h2 className="mb-2 font-medium">{t("dashboard.myGroups")}</h2>
         {groups.length === 0 ? (
-          <p className="text-sm text-zinc-600">{t("dashboard.noTeacherGroups")}</p>
+          <p className="text-sm text-muted">{t("dashboard.noTeacherGroups")}</p>
         ) : (
-          <ul className="divide-y divide-zinc-200 rounded-xl bg-white shadow-sm ring-1 ring-zinc-200">
+          <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface shadow-sm ring-1 ring-line">
             {groups.map((g) => (
-              <li key={g.id} className="flex justify-between px-4 py-3">
+              <li key={g.id} className="flex justify-between border-l-4 border-secondary px-4 py-3">
                 <span>{g.name}</span>
-                <span className="text-sm text-zinc-600">
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-sm text-accent">
                   {t("dashboard.studentsCount", { count: g.students })}
                 </span>
               </li>

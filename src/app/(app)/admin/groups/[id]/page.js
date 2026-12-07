@@ -22,8 +22,8 @@ export async function generateMetadata() {
   return { title: t("groups.editTitle") };
 }
 
-const smallButton = "rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60";
-const removeButton = "rounded-lg px-2 py-1 text-sm text-red-700 hover:bg-red-50";
+const smallButton = "rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-60";
+const removeButton = "rounded-lg px-2 py-1 text-sm text-danger hover:bg-danger-soft";
 
 export default async function EditGroupPage({ params, searchParams }) {
   await requireUser(STAFF_ROLES);
@@ -47,7 +47,7 @@ export default async function EditGroupPage({ params, searchParams }) {
     <div className="space-y-4">
       <PageHeader title={group.name} back={{ href: "/admin/groups", label: t("groups.title") }} />
       {justCreated && (
-        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{t("groups.created")}</p>
+        <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{t("groups.created")}</p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -60,9 +60,9 @@ export default async function EditGroupPage({ params, searchParams }) {
 
         <Card title={t("groups.schedule")}>
           {schedule.length === 0 ? (
-            <p className="mb-3 text-sm text-zinc-600">{t("groups.noSchedule")}</p>
+            <p className="mb-3 text-sm text-muted">{t("groups.noSchedule")}</p>
           ) : (
-            <ul className="mb-3 divide-y divide-zinc-200">
+            <ul className="mb-3 divide-y divide-line">
               {schedule.map((s) => (
                 <li key={s.id} className="flex items-center justify-between py-2">
                   <span>
@@ -102,7 +102,7 @@ export default async function EditGroupPage({ params, searchParams }) {
 
       <Card title={`${t("groups.students")} (${students.length})`}>
         {available.length === 0 ? (
-          <p className="mb-3 text-sm text-zinc-600">{t("groups.noAvailableStudents")}</p>
+          <p className="mb-3 text-sm text-muted">{t("groups.noAvailableStudents")}</p>
         ) : (
           <ActionForm action={addStudentToGroup} submitLabel={t("common.add")} className="mb-3 flex flex-wrap items-start gap-2" buttonClassName={smallButton}>
             {groupId}
@@ -115,14 +115,14 @@ export default async function EditGroupPage({ params, searchParams }) {
           </ActionForm>
         )}
         {students.length === 0 ? (
-          <p className="text-sm text-zinc-600">{t("groups.noStudents")}</p>
+          <p className="text-sm text-muted">{t("groups.noStudents")}</p>
         ) : (
-          <ul className="divide-y divide-zinc-200">
+          <ul className="divide-y divide-line">
             {students.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2">
                 <Link href={`/admin/users/${s.id}`} className="min-w-0 hover:underline">
-                  <span className={s.is_active ? "" : "text-zinc-400 line-through"}>{s.full_name}</span>
-                  {s.phone && <span className="ml-2 text-sm text-zinc-500">{s.phone}</span>}
+                  <span className={s.is_active ? "" : "text-muted/60 line-through"}>{s.full_name}</span>
+                  {s.phone && <span className="ml-2 text-sm text-muted">{s.phone}</span>}
                 </Link>
                 <form action={removeStudentFromGroup}>
                   {groupId}

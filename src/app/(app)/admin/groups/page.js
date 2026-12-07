@@ -20,20 +20,20 @@ export default async function GroupsPage() {
     <div>
       <PageHeader title={t("groups.title")} action={<ButtonLink href="/admin/groups/new">+ {t("groups.new")}</ButtonLink>} />
       {groups.length === 0 ? (
-        <p className="text-sm text-zinc-600">{t("groups.empty")}</p>
+        <p className="text-sm text-muted">{t("groups.empty")}</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {groups.map((g) => (
             <li key={g.id}>
-              <Link href={`/admin/groups/${g.id}`} className="block rounded-xl bg-white p-4 shadow-sm ring-1 ring-zinc-200 hover:ring-zinc-400">
+              <Link href={`/admin/groups/${g.id}`} className="block rounded-xl border-l-4 border-secondary bg-surface p-4 shadow-sm ring-1 ring-line hover:ring-primary">
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-medium">{g.name}</span>
-                  <span className="text-sm text-zinc-600">{formatMoney(g.monthly_fee)}</span>
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent">{formatMoney(g.monthly_fee)}</span>
                 </div>
-                <div className="mt-1 text-sm text-zinc-600">
+                <div className="mt-1 text-sm text-muted">
                   {g.teacher ?? t("groups.noTeacher")} · {t("groups.students")}: {g.student_count}
                 </div>
-                <div className="mt-2 text-xs text-zinc-500">
+                <div className="mt-2 text-xs text-muted">
                   {g.schedule.length === 0
                     ? t("groups.noSchedule")
                     : g.schedule.map((s) => `${t(`weekdaysShort.${s.weekday}`)} ${s.start_time}–${s.end_time}`).join(", ")}
