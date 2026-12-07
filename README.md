@@ -180,7 +180,7 @@ filtered Payments page.
   an already paid record does not notify again; paid again after a debt
   refreshes the same notice.
 - **Notifications**: the bell in the header (super admin and students),
-  page `/notifications`. For the super admin: When a
+  page `/notifications`. For the super admin, when a
   month is over, a "monthly report is ready" notice is created on the next
   page load (no cron job needed; one notice per month). Opening it marks it
   as read and shows that month's report. All notices are created by
