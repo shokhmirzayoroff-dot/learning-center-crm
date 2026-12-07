@@ -12,17 +12,6 @@ export function countUsersByRole() {
   return Object.fromEntries(rows.map((r) => [r.role, r.n]));
 }
 
-export function countGroups() {
-  return getDb().prepare("SELECT COUNT(*) FROM groups").pluck().get();
-}
-
-export function countDebts(month) {
-  return getDb()
-    .prepare("SELECT COUNT(*) FROM payments WHERE month = ? AND status = 'debt'")
-    .pluck()
-    .get(month);
-}
-
 export function studentGroups(studentId, month) {
   return getDb()
     .prepare(

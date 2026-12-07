@@ -1,0 +1,118 @@
+import { requireUser } from "@/lib/auth";
+import { getT } from "@/i18n";
+import { STAFF_ROLES } from "@/lib/permissions";
+import { listGroups } from "@/lib/groups";
+import { paymentSheet } from "@/lib/payments";
+import { pickMonth, today } from "@/lib/dates";
+import { formatMoney, toId } from "@/lib/format";
+import { PageHeader, inputClass } from "@/components/ui";
+import ActionForm from "@/components/action-form";
+import Avatar from "@/components/avatar";
+import MonthFilter from "@/components/month-filter";
+import StatCard from "@/components/stat-card";
+import { savePaymentAction } from "./actions";
+
+const ROW_TONE = { paid: "border-success", debt: "border-danger" };
+const BADGE = { paid: "bg-success-soft text-success", debt: "bg-danger-soft text-danger" };
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("payments.title") };
+}
+
+export default async function PaymentsPage({ searchParams }) {
+  await requireUser(STAFF_ROLES);
+  const t = await getT();
+  const params = await searchParams;
+  const groups = listGroups();
+
+  const month = pickMonth(params.month);
+  const groupId = groups.some((g) => g.id === toId(params.group)) ? toId(params.group) : null;
+  const status = ["paid", "debt"].includes(params.status) ? params.status : "";
+  const rows = paymentSheet({ month, groupId, status });
+
+  const sum = (s) => rows.filter((r) => r.status === s).reduce((total, r) => total + r.amount, 0);
+  const count = (s) => rows.filter((r) => r.status === s).length;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={t("payments.title")} />
+
+      <MonthFilter month={month} label={t("payments.month")} submitLabel={t("common.search")}>
+        <label className="text-sm">
+          <span className="mb-1 block font-medium">{t("payments.group")}</span>
+          <select name="group" defaultValue={groupId ?? ""} className={inputClass}>
+            <option value="">{t("payments.allGroups")}</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block font-medium">{t("payments.status")}</span>
+          <select name="status" defaultValue={status} className={inputClass}>
+            <option value="">{t("common.all")}</option>
+            <option value="paid">{t("payments.paid")}</option>
+            <option value="debt">{t("payments.debt")}</option>
+          </select>
+        </label>
+      </MonthFilter>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard tone="secondary" label={t("payments.collected")} value={formatMoney(sum("paid"))} />
+        <StatCard tone="danger" label={t("payments.debtAmount")} value={formatMoney(sum("debt"))} />
+        <StatCard label={t("payments.paidCount")} value={count("paid")} />
+        <StatCard tone="accent" label={t("payments.debtCount")} value={count("debt")} />
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">{t("payments.empty")}</p>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((r) => (
+            // Key includes the month, so the form starts fresh when the filter changes.
+            <li
+              key={`${r.student_id}-${r.group_id}-${month}`}
+              className={`rounded-xl border-l-4 bg-surface p-3 shadow-sm ring-1 ring-line ${ROW_TONE[r.status]}`}
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar user={{ id: r.student_id, full_name: r.full_name, photo_path: r.photo_path }} size="sm" />
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{r.full_name}</div>
+                    <div className="truncate text-sm text-muted">
+                      {r.group_name}{r.phone && ` · ${r.phone}`}
+                    </div>
+                  </div>
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[r.status]}`}>
+                  {r.payment_id ? t(`payments.${r.status}`) : t("payments.notRecorded")}
+                  {r.status === "paid" && r.paid_at && ` · ${r.paid_at}`}
+                </span>
+              </div>
+
+              <ActionForm action={savePaymentAction} className="space-y-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[8rem_10rem_1fr_auto]">
+                  <input type="hidden" name="student_id" value={r.student_id} />
+                  <input type="hidden" name="group_id" value={r.group_id} />
+                  <input type="hidden" name="month" value={month} />
+                  <input name="amount" type="number" min="0" defaultValue={r.amount} required aria-label={t("payments.amount")} title={t("payments.amount")} className={inputClass} />
+                  <input name="paid_at" type="date" defaultValue={r.paid_at ?? today()} aria-label={t("payments.paidAt")} title={t("payments.paidAt")} className={inputClass} />
+                  <input name="note" defaultValue={r.note ?? ""} maxLength={200} placeholder={t("payments.notePlaceholder")} aria-label={t("payments.note")} className={`${inputClass} col-span-2 sm:col-span-1`} />
+                  <div className="col-span-2 flex gap-2 sm:col-span-1">
+                    <button name="status" value="paid" className="rounded-lg bg-success px-3 py-2 text-sm font-medium text-on-primary hover:opacity-90">
+                      {t("payments.markPaid")}
+                    </button>
+                    <button name="status" value="debt" className="rounded-lg border border-danger px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
+                      {t("payments.markDebt")}
+                    </button>
+                  </div>
+                </div>
+              </ActionForm>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

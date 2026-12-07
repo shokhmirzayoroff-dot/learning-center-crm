@@ -14,7 +14,8 @@ No ORM: plain SQL.
 - [x] **Phase 3:** users and groups management
 - [x] **Phase 4:** teacher workspace (students, attendance, homeworks, grades)
 - [x] Profiles with photos for every role; soft coloured panels
-- [ ] Payments, dashboard, full student view
+- [x] **Phase 5:** monthly payments and dashboard summary
+- [ ] Full student view
 
 ## Requirements
 
@@ -143,6 +144,25 @@ Every user has a **Profile** page (`/profile`, also the avatar in the header):
 - Name, username and role stay admin-only. Admins edit all of these fields,
   and the photo, on the user page.
 
+## Payments and dashboard (Phase 5)
+
+Admins and the super admin open **Payments** (`/admin/payments`):
+
+- Pick a month (`YYYY-MM`, default: current month) and optionally a group
+  and a status (paid / debt). Filters live in the URL.
+- One row per student per group. The amount defaults to the group's
+  `monthly_fee` and can be changed. **Mark paid** saves the amount,
+  payment date (default today) and an optional note; **Mark debt** keeps
+  the amount and clears the date.
+- Saving inserts or updates the same record (`UNIQUE (student_id, group_id,
+  month)`), so there are never duplicates. A student with no record yet
+  counts as unpaid. Inactive students are shown only if they have a record.
+
+The admin and super admin dashboards show, for a chosen month: active
+students, active groups (with at least one active student), collected
+amount, number of unpaid rows, and the biggest debtors with a link to the
+filtered Payments page.
+
 ## Colours and dark mode
 
 Colours are CSS variables in `src/app/globals.css`: one block for light mode
@@ -193,6 +213,7 @@ Tables (see `db/migrations/`):
 | `homeworks`       | Homework given to a group.                                     |
 | `grades`          | Scores for a student, optionally linked to a homework.         |
 | `users` (003)      | Adds `photo_path`, `birth_date`, `address`, `father_phone`, `mother_phone`. |
+| `payments` (004)   | Adds `note` (e.g. cash, card).                                  |
 | `sessions`        | Login sessions (hashed token, user, expiry).                   |
 | `payments`        | Monthly status per student and group (`month` = `YYYY-MM`), paid or debt. |
 
