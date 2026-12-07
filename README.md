@@ -1,1 +1,99 @@
 # Learning Center CRM
+
+A simple CRM for learning centers: users and roles, groups with schedules,
+students, attendance, homework, grades and monthly payments.
+
+**Stack:** Next.js (App Router) · Tailwind CSS · SQLite (`better-sqlite3`) · `bcryptjs`.
+No ORM: plain SQL.
+
+## Status
+
+- [x] **Phase 1:** project foundation, database schema, auto-created super admin
+- [ ] Phase 2: login and sessions (username + password for all roles)
+- [ ] Groups and schedules, students, teacher tools, payments, dashboard, student view
+
+## Requirements
+
+- Node.js 22.9 or newer
+
+## Getting started
+
+```bash
+npm install
+cp .env.example .env.local   # then edit the values
+npm run db:init              # optional: create the database now
+npm run dev                  # http://localhost:3000
+```
+
+The database is also created automatically when the server starts,
+so `npm run db:init` is optional.
+
+## Environment variables
+
+| Variable                | Required | Description                                                |
+| ----------------------- | -------- | ---------------------------------------------------------- |
+| `DATABASE_PATH`         | no       | SQLite file path. Default: `data/crm.db`                   |
+| `SUPER_ADMIN_USERNAME`  | first run | Username of the first super admin                         |
+| `SUPER_ADMIN_PASSWORD`  | first run | Password of the first super admin (at least 8 characters) |
+| `SUPER_ADMIN_FULL_NAME` | no       | Display name. Default: `Super Admin`                       |
+
+### First super admin
+
+On startup the app checks whether any `super_admin` user exists.
+If none exists, it creates one from `SUPER_ADMIN_USERNAME` and
+`SUPER_ADMIN_PASSWORD` (the password is stored as a bcrypt hash).
+If a super admin already exists, these variables are ignored, so changing
+them later does **not** change the existing password.
+
+Change the default password in `.env.local` before the first run.
+
+## Roles
+
+| Role          | Can do (planned)                                                          |
+| ------------- | ------------------------------------------------------------------------- |
+| `super_admin` | Everything, including managing admins. Created automatically.            |
+| `admin`       | Manage teachers, students, groups, schedules and payments.               |
+| `teacher`     | Manage own groups: students, attendance, homework, grades.               |
+| `student`     | See own groups, schedule, attendance, homework, grades, payment status. |
+
+All roles log in with a username and password created by an admin.
+
+## Database
+
+Tables (see `db/migrations/001_initial_schema.sql`):
+
+| Table             | Purpose                                                        |
+| ----------------- | -------------------------------------------------------------- |
+| `users`           | All accounts. `role` is one of the four roles. `phone` is contact info only. |
+| `groups`          | A class: name, teacher, monthly fee.                           |
+| `group_schedules` | Lesson days and times of a group (`weekday` 1 = Monday … 7 = Sunday). |
+| `group_students`  | Which students are in which groups (many-to-many).             |
+| `attendance`      | One row per student per lesson date: present, absent or late.  |
+| `homeworks`       | Homework given to a group.                                     |
+| `grades`          | Scores for a student, optionally linked to a homework.         |
+| `payments`        | Monthly status per student and group (`month` = `YYYY-MM`), paid or debt. |
+
+Foreign keys are enforced. Payments are financial records: a user or group
+that has payments cannot be deleted (deactivate it with `is_active` instead).
+
+### Changing the schema
+
+Migrations live in `db/migrations/` and run in file-name order.
+Applied files are recorded in the `schema_migrations` table and never run twice.
+
+To add a change, create a new file, for example `002_exercises.sql`.
+Never edit a migration that has already been applied.
+
+### Reset the local database
+
+Stop the server and delete the `data/` folder. It is recreated on the next start.
+
+## Project structure
+
+```
+db/migrations/        SQL migrations
+scripts/db-init.js    npm run db:init
+src/app/              pages (App Router)
+src/instrumentation.js  initializes the database on server start
+src/lib/db/           connection, migration runner, super admin seed
+```
