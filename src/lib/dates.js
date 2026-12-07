@@ -27,3 +27,9 @@ export function isValidMonth(value) {
 export function pickMonth(value) {
   return isValidMonth(value) ? value : currentMonth();
 }
+
+// '2026-01', -1 -> '2025-12'
+export function shiftMonth(month, delta) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+}

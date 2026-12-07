@@ -2,8 +2,9 @@ import { getT } from "@/i18n";
 import { requireTeacherGroup } from "@/lib/teacher";
 import { getAvailableStudents, getGroupStudents } from "@/lib/groups";
 import ActionForm from "@/components/action-form";
-import { Card, inputClass, smallButton, removeButton } from "@/components/ui";
+import { Card, inputClass, smallButton } from "@/components/ui";
 import Avatar from "@/components/avatar";
+import RemoveStudentForm from "@/components/remove-student-form";
 import { addGroupStudent, removeGroupStudent } from "./actions";
 
 export async function generateMetadata() {
@@ -44,11 +45,7 @@ export default async function TeacherGroupStudentsPage({ params }) {
                 <span className={s.is_active ? "" : "text-muted/60 line-through"}>{s.full_name}</span>
                 {s.phone && <span className="ml-2 text-sm text-muted">{s.phone}</span>}
               </div>
-              <form action={removeGroupStudent}>
-                {groupId}
-                <input type="hidden" name="student_id" value={s.id} />
-                <button type="submit" className={removeButton}>{t("common.remove")}</button>
-              </form>
+              <RemoveStudentForm action={removeGroupStudent} groupId={group.id} studentId={s.id} t={t} />
             </li>
           ))}
         </ul>

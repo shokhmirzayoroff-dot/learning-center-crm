@@ -15,6 +15,7 @@ No ORM: plain SQL.
 - [x] **Phase 4:** teacher workspace (students, attendance, homeworks, grades)
 - [x] Profiles with photos for every role; soft coloured panels
 - [x] **Phase 5:** monthly payments and dashboard summary
+- [x] Payment methods, monthly report and notifications (super admin)
 - [ ] Full student view
 
 ## Requirements
@@ -163,6 +164,24 @@ students, active groups (with at least one active student), collected
 amount, number of unpaid rows, and the biggest debtors with a link to the
 filtered Payments page.
 
+## Monthly report and notifications (super admin)
+
+- **Payment method**: when marking a payment as paid, choose cash, card,
+  bank transfer, Click, Payme or other. The Payments page can filter by it.
+- **Joined / left / graduated**: adding a student to a group logs `joined`;
+  removing asks for a reason, `left` or `graduated`. The history is kept in
+  `enrollment_events` (current members stay in `group_students`).
+- **Report** (`/super-admin/reports`, super admin only): for a month, the
+  number of students who joined, left or graduated (with names), income by
+  payment method and the full payments list, and every debtor with the
+  total they owe.
+- **Notifications**: the bell in the header (super admin only). When a
+  month is over, a "monthly report is ready" notice is created on the next
+  page load (no cron job needed; one notice per month). Opening it marks it
+  as read and shows that month's report. All notices are created by
+  `notify()` in `src/lib/notifications.js`, where phone/browser push can be
+  added in the PWA phase.
+
 ## Colours and dark mode
 
 Colours are CSS variables in `src/app/globals.css`: one block for light mode
@@ -214,6 +233,9 @@ Tables (see `db/migrations/`):
 | `grades`          | Scores for a student, optionally linked to a homework.         |
 | `users` (003)      | Adds `photo_path`, `birth_date`, `address`, `father_phone`, `mother_phone`. |
 | `payments` (004)   | Adds `note` (e.g. cash, card).                                  |
+| `payments` (005)   | Adds `method` (cash, card, transfer, click, payme, other).      |
+| `enrollment_events` | Joined / left / graduated history per student and group.   |
+| `notifications`   | In-app notices per user (e.g. monthly report ready).           |
 | `sessions`        | Login sessions (hashed token, user, expiry).                   |
 | `payments`        | Monthly status per student and group (`month` = `YYYY-MM`), paid or debt. |
 

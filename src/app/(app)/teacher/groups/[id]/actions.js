@@ -34,7 +34,7 @@ export async function addGroupStudent(formData) {
 
 export async function removeGroupStudent(formData) {
   const { group } = await load(formData);
-  removeStudent(group.id, toId(formData.get("student_id")));
+  removeStudent(group.id, toId(formData.get("student_id")), formData.get("reason"));
   revalidatePath(base(group), "layout");
 }
 

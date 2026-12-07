@@ -1,0 +1,125 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { getT } from "@/i18n";
+import { pickMonth } from "@/lib/dates";
+import { formatMoney } from "@/lib/format";
+import { monthlyReport } from "@/lib/reports";
+import { Card, PageHeader } from "@/components/ui";
+import Avatar from "@/components/avatar";
+import MonthFilter from "@/components/month-filter";
+import StatCard from "@/components/stat-card";
+
+const EVENT_TONE = { joined: "primary", left: "danger", graduated: "secondary" };
+const EVENT_BADGE = {
+  joined: "bg-primary-soft text-primary",
+  left: "bg-danger-soft text-danger",
+  graduated: "bg-secondary-soft text-secondary",
+};
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("reports.title") };
+}
+
+// Monthly report: super admin only.
+export default async function ReportsPage({ searchParams }) {
+  await requireUser(["super_admin"]);
+  const t = await getT();
+  const month = pickMonth((await searchParams).month);
+  const r = monthlyReport(month);
+  const events = ["joined", "left", "graduated"].flatMap((kind) => r.movement[kind].list);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={t("reports.titleMonth", { month })} />
+      <MonthFilter month={month} label={t("payments.month")} submitLabel={t("dashboard.showMonth")} />
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {["joined", "left", "graduated"].map((kind) => (
+          <StatCard key={kind} tone={EVENT_TONE[kind]} label={t(`reports.${kind}`)} value={r.movement[kind].students} />
+        ))}
+        <StatCard tone="secondary" label={t("reports.collected")} value={formatMoney(r.collected)} />
+        <StatCard tone="danger" label={t("reports.totalDebt")} value={formatMoney(r.totalDebt)} />
+      </div>
+
+      <Card tone="primary" title={t("reports.movement")}>
+        {events.length === 0 ? (
+          <p className="text-sm text-muted">{t("reports.noMovement")}</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {events.map((e, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 py-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar user={{ id: e.student_id, full_name: e.full_name, photo_path: e.photo_path }} size="sm" />
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{e.full_name}</div>
+                    <div className="truncate text-sm text-muted">{e.group_name} · {e.event_date}</div>
+                  </div>
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${EVENT_BADGE[e.event]}`}>
+                  {t(`reports.${e.event}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card tone="secondary" title={t("reports.income")}>
+        {r.paid.length === 0 ? (
+          <p className="text-sm text-muted">{t("reports.noPayments")}</p>
+        ) : (
+          <>
+            <ul className="mb-3 grid gap-2 sm:grid-cols-3">
+              {Object.entries(r.byMethod).map(([m, amount]) => (
+                <li key={m} className="flex justify-between rounded-lg bg-surface px-3 py-2 ring-1 ring-line">
+                  <span className="text-muted">{t(`payments.methods.${m}`)}</span>
+                  <span className="font-medium">{formatMoney(amount)}</span>
+                </li>
+              ))}
+            </ul>
+            <details>
+              <summary className="cursor-pointer text-sm font-medium text-secondary">
+                {t("reports.paidList", { count: r.paid.length })}
+              </summary>
+              <ul className="mt-2 divide-y divide-line text-sm">
+                {r.paid.map((p, i) => (
+                  <li key={i} className="flex justify-between gap-3 py-2">
+                    <span className="min-w-0 truncate">
+                      {p.full_name} <span className="text-muted">· {p.group_name} · {p.paid_at} · {t(`payments.methods.${p.method ?? "none"}`)}{p.note && ` · ${p.note}`}</span>
+                    </span>
+                    <span className="shrink-0 font-medium">{formatMoney(p.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </>
+        )}
+      </Card>
+
+      <Card tone="accent" title={t("reports.debtors", { count: r.debtors.length })}>
+        {r.debtors.length === 0 ? (
+          <p className="text-sm text-muted">{t("dashboard.noDebtors")}</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {r.debtors.map((d) => (
+              <li key={d.student_id} className="flex items-center justify-between gap-3 py-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar user={{ id: d.student_id, full_name: d.full_name, photo_path: d.photo_path }} size="sm" />
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{d.full_name}</div>
+                    <div className="truncate text-sm text-muted">{d.groups.join(", ")}{d.phone && ` · ${d.phone}`}</div>
+                  </div>
+                </div>
+                <span className="shrink-0 font-medium text-danger">{formatMoney(d.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href={`/admin/payments?month=${month}`} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+          {t("dashboard.allPayments")}
+        </Link>
+      </Card>
+    </div>
+  );
+}

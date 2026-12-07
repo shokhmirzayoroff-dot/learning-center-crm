@@ -9,6 +9,7 @@ import { toId } from "@/lib/format";
 import ActionForm from "@/components/action-form";
 import { Card, Field, PageHeader, inputClass, removeButton, smallButton } from "@/components/ui";
 import Avatar from "@/components/avatar";
+import RemoveStudentForm from "@/components/remove-student-form";
 import GroupFields from "../group-fields";
 import {
   addScheduleItem,
@@ -124,11 +125,7 @@ export default async function EditGroupPage({ params, searchParams }) {
                   <span className={s.is_active ? "" : "text-muted/60 line-through"}>{s.full_name}</span>
                   {s.phone && <span className="ml-2 text-sm text-muted">{s.phone}</span>}
                 </Link>
-                <form action={removeStudentFromGroup}>
-                  {groupId}
-                  <input type="hidden" name="student_id" value={s.id} />
-                  <button type="submit" className={removeButton}>{t("common.remove")}</button>
-                </form>
+                <RemoveStudentForm action={removeStudentFromGroup} groupId={group.id} studentId={s.id} t={t} />
               </li>
             ))}
           </ul>
