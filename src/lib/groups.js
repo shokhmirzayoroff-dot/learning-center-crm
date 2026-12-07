@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
+import { today } from "@/lib/dates";
 
 export function listGroups() {
   const db = getDb();
@@ -54,10 +55,25 @@ export function isActiveUser(id, role) {
 }
 
 // Used by both admins and teachers. Callers check access first.
+// Membership changes are logged in enrollment_events for the monthly report.
+const logEvent = (groupId, studentId, event) =>
+  getDb()
+    .prepare("INSERT INTO enrollment_events (group_id, student_id, event, event_date) VALUES (?, ?, ?, ?)")
+    .run(groupId, studentId, event, today());
+
+export const LEAVE_REASONS = ["left", "graduated"];
+
 export function addStudent(groupId, studentId) {
-  getDb().prepare("INSERT OR IGNORE INTO group_students (group_id, student_id) VALUES (?, ?)").run(groupId, studentId);
+  const { changes } = getDb()
+    .prepare("INSERT OR IGNORE INTO group_students (group_id, student_id, joined_at) VALUES (?, ?, ?)")
+    .run(groupId, studentId, today());
+  if (changes) logEvent(groupId, studentId, "joined");
 }
 
-export function removeStudent(groupId, studentId) {
-  getDb().prepare("DELETE FROM group_students WHERE group_id = ? AND student_id = ?").run(groupId, studentId);
+// reason: "left" (stopped studying) or "graduated" (finished the course).
+export function removeStudent(groupId, studentId, reason) {
+  const { changes } = getDb()
+    .prepare("DELETE FROM group_students WHERE group_id = ? AND student_id = ?")
+    .run(groupId, studentId);
+  if (changes) logEvent(groupId, studentId, LEAVE_REASONS.includes(reason) ? reason : "left");
 }

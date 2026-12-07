@@ -5,6 +5,7 @@ import { listGroups } from "@/lib/groups";
 import { paymentSheet } from "@/lib/payments";
 import { pickMonth, today } from "@/lib/dates";
 import { formatMoney, toId } from "@/lib/format";
+import { PAYMENT_METHODS } from "@/lib/validation";
 import { PageHeader, inputClass } from "@/components/ui";
 import ActionForm from "@/components/action-form";
 import Avatar from "@/components/avatar";
@@ -29,7 +30,8 @@ export default async function PaymentsPage({ searchParams }) {
   const month = pickMonth(params.month);
   const groupId = groups.some((g) => g.id === toId(params.group)) ? toId(params.group) : null;
   const status = ["paid", "debt"].includes(params.status) ? params.status : "";
-  const rows = paymentSheet({ month, groupId, status });
+  const method = PAYMENT_METHODS.includes(params.method) ? params.method : "";
+  const rows = paymentSheet({ month, groupId, status, method });
 
   const sum = (s) => rows.filter((r) => r.status === s).reduce((total, r) => total + r.amount, 0);
   const count = (s) => rows.filter((r) => r.status === s).length;
@@ -54,6 +56,15 @@ export default async function PaymentsPage({ searchParams }) {
             <option value="">{t("common.all")}</option>
             <option value="paid">{t("payments.paid")}</option>
             <option value="debt">{t("payments.debt")}</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block font-medium">{t("payments.method")}</span>
+          <select name="method" defaultValue={method} className={inputClass}>
+            <option value="">{t("common.all")}</option>
+            {PAYMENT_METHODS.map((m) => (
+              <option key={m} value={m}>{t(`payments.methods.${m}`)}</option>
+            ))}
           </select>
         </label>
       </MonthFilter>
@@ -88,17 +99,23 @@ export default async function PaymentsPage({ searchParams }) {
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[r.status]}`}>
                   {r.payment_id ? t(`payments.${r.status}`) : t("payments.notRecorded")}
                   {r.status === "paid" && r.paid_at && ` · ${r.paid_at}`}
+                  {r.status === "paid" && r.method && ` · ${t(`payments.methods.${r.method}`)}`}
                 </span>
               </div>
 
               <ActionForm action={savePaymentAction} className="space-y-2">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[8rem_10rem_1fr_auto]">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[8rem_10rem_9rem_1fr_auto]">
                   <input type="hidden" name="student_id" value={r.student_id} />
                   <input type="hidden" name="group_id" value={r.group_id} />
                   <input type="hidden" name="month" value={month} />
                   <input name="amount" type="number" min="0" defaultValue={r.amount} required aria-label={t("payments.amount")} title={t("payments.amount")} className={inputClass} />
                   <input name="paid_at" type="date" defaultValue={r.paid_at ?? today()} aria-label={t("payments.paidAt")} title={t("payments.paidAt")} className={inputClass} />
-                  <input name="note" defaultValue={r.note ?? ""} maxLength={200} placeholder={t("payments.notePlaceholder")} aria-label={t("payments.note")} className={`${inputClass} col-span-2 sm:col-span-1`} />
+                  <select name="method" defaultValue={r.method ?? "cash"} aria-label={t("payments.method")} title={t("payments.method")} className={inputClass}>
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m} value={m}>{t(`payments.methods.${m}`)}</option>
+                    ))}
+                  </select>
+                  <input name="note" defaultValue={r.note ?? ""} maxLength={200} placeholder={t("payments.notePlaceholder")} aria-label={t("payments.note")} className={inputClass} />
                   <div className="col-span-2 flex gap-2 sm:col-span-1">
                     <button name="status" value="paid" className="rounded-lg bg-success px-3 py-2 text-sm font-medium text-on-primary hover:opacity-90">
                       {t("payments.markPaid")}

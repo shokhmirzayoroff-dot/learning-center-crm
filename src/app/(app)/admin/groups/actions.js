@@ -89,6 +89,6 @@ export async function addStudentToGroup(formData) {
 export async function removeStudentFromGroup(formData) {
   const group = await loadGroup(formData);
   if (!group) return;
-  removeStudent(group.id, toId(formData.get("student_id")));
+  removeStudent(group.id, toId(formData.get("student_id")), formData.get("reason"));
   refresh(group.id);
 }

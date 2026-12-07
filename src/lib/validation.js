@@ -2,6 +2,8 @@
 
 import { isValidDate, isValidMonth, today } from "./dates";
 
+export const PAYMENT_METHODS = ["cash", "card", "transfer", "click", "payme", "other"];
+
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,32}$/;
 const PHONE_RE = /^\+?[0-9 ()-]{7,20}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -121,6 +123,7 @@ export function readPaymentForm(formData) {
     amount: Number(amount),
     status: text(formData, "status"),
     paid_at: text(formData, "paid_at") || null,
+    method: text(formData, "method") || null,
     note: text(formData, "note") || null,
   };
   if (!values.student_id || !values.group_id || !isValidMonth(values.month)) return { errorKey: "common.notFound" };
@@ -130,8 +133,11 @@ export function readPaymentForm(formData) {
   if (values.status === "paid") {
     values.paid_at ??= today();
     if (!isValidDate(values.paid_at)) return { errorKey: "teacher.errors.date" };
+    if (!PAYMENT_METHODS.includes(values.method)) return { errorKey: "payments.errors.method" };
   } else {
-    values.paid_at = null; // a debt has no payment date
+    // a debt has no payment date or method
+    values.paid_at = null;
+    values.method = null;
   }
   return { values };
 }
