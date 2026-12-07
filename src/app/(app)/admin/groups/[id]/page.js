@@ -7,7 +7,7 @@ import { getAvailableStudents, getGroup, getGroupSchedule, getGroupStudents } fr
 import { getUser, listActiveByRole } from "@/lib/users";
 import { toId } from "@/lib/format";
 import ActionForm from "@/components/action-form";
-import { Card, Field, PageHeader, inputClass } from "@/components/ui";
+import { Card, Field, PageHeader, inputClass, removeButton, smallButton } from "@/components/ui";
 import GroupFields from "../group-fields";
 import {
   addScheduleItem,
@@ -22,8 +22,6 @@ export async function generateMetadata() {
   return { title: t("groups.editTitle") };
 }
 
-const smallButton = "rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-60";
-const removeButton = "rounded-lg px-2 py-1 text-sm text-danger hover:bg-danger-soft";
 
 export default async function EditGroupPage({ params, searchParams }) {
   await requireUser(STAFF_ROLES);

@@ -12,7 +12,8 @@ No ORM: plain SQL.
 - [x] **Phase 2:** login, httpOnly cookie sessions, role-based dashboards
 - [x] Interface in Uzbek (default), English and Russian
 - [x] **Phase 3:** users and groups management
-- [ ] Teacher tools, payments, dashboard, full student view
+- [x] **Phase 4:** teacher workspace (students, attendance, homeworks, grades)
+- [ ] Payments, dashboard, full student view
 
 ## Requirements
 
@@ -38,6 +39,7 @@ so `npm run db:init` is optional.
 | `SUPER_ADMIN_USERNAME`  | first run | Username of the first super admin                         |
 | `SUPER_ADMIN_PASSWORD`  | first run | Password of the first super admin (at least 8 characters) |
 | `SUPER_ADMIN_FULL_NAME` | no       | Display name. Default: `Super Admin`                       |
+| `APP_TIMEZONE`          | no       | Time zone for "today" and the current month. Default: `Asia/Tashkent` |
 | `SESSION_COOKIE_SECURE` | no       | `true`/`false`. Default: `true` only when `NODE_ENV=production`. Set `false` if you run `npm start` over plain `http://` (not localhost). |
 
 ### First super admin
@@ -104,6 +106,26 @@ Pages for `super_admin` and `admin` (links in the header):
 
 Rules live in `src/lib/permissions.js`. Every Server Action checks them again,
 so hidden buttons are not the only protection.
+
+## Teacher workspace (Phase 4)
+
+`/teacher` lists only the groups assigned to the logged-in teacher. Each group
+(`/teacher/groups/[id]`) has four tabs:
+
+- **Students:** add active students or remove students.
+- **Attendance:** pick a date (default: today), mark each student present,
+  late or absent, save. Saving again updates the same rows: one row per
+  group + student + date (`UNIQUE` in the schema, `ON CONFLICT ... DO UPDATE`).
+  Recent lesson dates are listed with counts.
+- **Homeworks:** create, edit and delete (title, description, due date).
+  Deleting a homework keeps its grades, without the link.
+- **Grades:** score 0–100, optional comment, optionally linked to a homework.
+  Grading the same student for the same homework again updates that grade.
+
+`requireTeacherGroup()` in `src/lib/teacher.js` checks the teacher owns the
+group on every page and every Server Action; other groups return 404.
+
+"Today" uses the `APP_TIMEZONE` env var (default `Asia/Tashkent`).
 
 ## Colours and dark mode
 
@@ -181,6 +203,8 @@ src/proxy.js          redirects visitors without a session cookie
 src/instrumentation.js  initializes the database on server start
 src/i18n/             translations (uz, en, ru) and getT()
 src/lib/users.js, groups.js  queries for the management pages
+src/lib/teacher.js    teacher access check and queries
+src/lib/dates.js      today / current month in the app time zone
 src/lib/validation.js form checks (returns i18n error keys)
 src/components/       shared UI (ActionForm, Field, Card, ...)
 src/lib/auth/         sessions, requireUser(), roles, login rate limit
