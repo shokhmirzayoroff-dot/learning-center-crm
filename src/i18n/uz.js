@@ -282,7 +282,8 @@ const uz = {
     empty: "Hozircha bildirishnoma yo'q.",
     markAllRead: "Hammasini o'qilgan deb belgilash",
     open: "Ochish",
-    kinds: { monthly_report: "{month} oyi uchun oylik hisobot tayyor" },
+    kinds: { monthly_report: "{month} oyi uchun oylik hisobot tayyor",
+      payment_received: "To'lov qabul qilindi: {group}, {month} uchun {amount} so'm ({method}). Rahmat!" },
   },
 };
 

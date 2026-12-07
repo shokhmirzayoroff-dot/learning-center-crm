@@ -175,7 +175,12 @@ filtered Payments page.
   number of students who joined, left or graduated (with names), income by
   payment method and the full payments list, and every debtor with the
   total they owe.
-- **Notifications**: the bell in the header (super admin only). When a
+- **Student payment notice**: when a payment becomes paid, the student
+  gets "Payment received" with group, month, amount and method. Re-saving
+  an already paid record does not notify again; paid again after a debt
+  refreshes the same notice.
+- **Notifications**: the bell in the header (super admin and students),
+  page `/notifications`. For the super admin, when a
   month is over, a "monthly report is ready" notice is created on the next
   page load (no cron job needed; one notice per month). Opening it marks it
   as read and shows that month's report. All notices are created by
@@ -235,7 +240,7 @@ Tables (see `db/migrations/`):
 | `payments` (004)   | Adds `note` (e.g. cash, card).                                  |
 | `payments` (005)   | Adds `method` (cash, card, transfer, click, payme, other).      |
 | `enrollment_events` | Joined / left / graduated history per student and group.   |
-| `notifications`   | In-app notices per user (e.g. monthly report ready).           |
+| `notifications`   | In-app notices per user (monthly report, payment received); `data` JSON (006). |
 | `sessions`        | Login sessions (hashed token, user, expiry).                   |
 | `payments`        | Monthly status per student and group (`month` = `YYYY-MM`), paid or debt. |
 

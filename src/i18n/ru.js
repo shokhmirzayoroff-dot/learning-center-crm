@@ -282,7 +282,8 @@ const ru = {
     empty: "Уведомлений пока нет.",
     markAllRead: "Отметить все как прочитанные",
     open: "Открыть",
-    kinds: { monthly_report: "Отчёт за {month} готов" },
+    kinds: { monthly_report: "Отчёт за {month} готов",
+      payment_received: "Оплата получена: {amount} сум за {group}, {month} ({method}). Спасибо!" },
   },
 };
 

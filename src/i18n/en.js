@@ -282,7 +282,8 @@ const en = {
     empty: "No notifications yet.",
     markAllRead: "Mark all as read",
     open: "Open",
-    kinds: { monthly_report: "Monthly report for {month} is ready" },
+    kinds: { monthly_report: "Monthly report for {month} is ready",
+      payment_received: "Payment received: {amount} UZS for {group}, {month} ({method}). Thank you!" },
   },
 };
 
