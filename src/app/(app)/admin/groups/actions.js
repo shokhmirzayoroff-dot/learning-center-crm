@@ -6,12 +6,9 @@ import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
-import { getGroup } from "@/lib/groups";
+import { addStudent, getGroup, isActiveUser, removeStudent } from "@/lib/groups";
 import { readGroupForm, readScheduleForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
-
-const isActiveUser = (id, role) =>
-  Boolean(getDb().prepare("SELECT 1 FROM users WHERE id = ? AND role = ? AND is_active = 1").get(id, role));
 
 // Every group action: check access, then find the group from the hidden "group_id" field.
 async function loadGroup(formData) {
@@ -85,17 +82,13 @@ export async function addStudentToGroup(formData) {
   const studentId = toId(formData.get("student_id"));
   if (!studentId || !isActiveUser(studentId, "student")) return { error: t("groups.errors.student") };
 
-  getDb()
-    .prepare("INSERT OR IGNORE INTO group_students (group_id, student_id) VALUES (?, ?)")
-    .run(group.id, studentId);
+  addStudent(group.id, studentId);
   refresh(group.id);
 }
 
 export async function removeStudentFromGroup(formData) {
   const group = await loadGroup(formData);
   if (!group) return;
-  getDb()
-    .prepare("DELETE FROM group_students WHERE group_id = ? AND student_id = ?")
-    .run(group.id, toId(formData.get("student_id")));
+  removeStudent(group.id, toId(formData.get("student_id")));
   refresh(group.id);
 }

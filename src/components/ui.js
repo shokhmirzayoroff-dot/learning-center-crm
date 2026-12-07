@@ -4,6 +4,11 @@ import Link from "next/link";
 export const inputClass =
   "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
+export const smallButton =
+  "rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-60";
+
+export const removeButton = "rounded-lg px-2 py-1 text-sm text-danger hover:bg-danger-soft";
+
 export function Field({ label, hint, htmlFor, children }) {
   return (
     <div>

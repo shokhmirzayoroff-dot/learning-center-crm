@@ -1,0 +1,19 @@
+// Dates in the learning center's time zone (default Asia/Tashkent, override with APP_TIMEZONE).
+const TIME_ZONE = process.env.APP_TIMEZONE || "Asia/Tashkent";
+
+// 'YYYY-MM-DD'
+export function today() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
+}
+
+// 'YYYY-MM'
+export function currentMonth() {
+  return today().slice(0, 7);
+}
+
+// true for a real calendar date in 'YYYY-MM-DD' form.
+export function isValidDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}

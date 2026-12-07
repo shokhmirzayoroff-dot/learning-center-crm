@@ -1,11 +1,9 @@
 import "server-only";
 import { getDb } from "@/lib/db";
 
-// Read-only queries for the dashboards. Phase 2 keeps them simple.
+// Read-only queries for the dashboards. 
 
-export function currentMonth() {
-  return new Date().toISOString().slice(0, 7); // 'YYYY-MM'
-}
+export { currentMonth } from "@/lib/dates";
 
 export function countUsersByRole() {
   const rows = getDb()
@@ -23,16 +21,6 @@ export function countDebts(month) {
     .prepare("SELECT COUNT(*) FROM payments WHERE month = ? AND status = 'debt'")
     .pluck()
     .get(month);
-}
-
-export function teacherGroups(teacherId) {
-  return getDb()
-    .prepare(
-      `SELECT g.id, g.name,
-              (SELECT COUNT(*) FROM group_students gs WHERE gs.group_id = g.id) AS students
-       FROM groups g WHERE g.teacher_id = ? ORDER BY g.name`,
-    )
-    .all(teacherId);
 }
 
 export function studentGroups(studentId, month) {

@@ -48,3 +48,16 @@ export function getAvailableStudents(groupId) {
     )
     .all(groupId);
 }
+
+export function isActiveUser(id, role) {
+  return Boolean(getDb().prepare("SELECT 1 FROM users WHERE id = ? AND role = ? AND is_active = 1").get(id, role));
+}
+
+// Used by both admins and teachers. Callers check access first.
+export function addStudent(groupId, studentId) {
+  getDb().prepare("INSERT OR IGNORE INTO group_students (group_id, student_id) VALUES (?, ?)").run(groupId, studentId);
+}
+
+export function removeStudent(groupId, studentId) {
+  getDb().prepare("DELETE FROM group_students WHERE group_id = ? AND student_id = ?").run(groupId, studentId);
+}

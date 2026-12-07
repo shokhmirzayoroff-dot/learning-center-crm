@@ -1,0 +1,141 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import { getDb } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { getGroup } from "@/lib/groups";
+import { toId } from "@/lib/format";
+
+// Every teacher page and action starts here: the user must be a teacher
+// and the group must be assigned to them. Otherwise the page is "not found".
+export async function requireTeacherGroup(groupIdValue) {
+  const user = await requireUser(["teacher"]);
+  const group = getGroup(toId(groupIdValue));
+  if (!group || group.teacher_id !== user.id) notFound();
+  return { user, group };
+}
+
+export function teacherGroupsWithSchedule(teacherId) {
+  const db = getDb();
+  const groups = db
+    .prepare(
+      `SELECT g.id, g.name,
+              (SELECT COUNT(*) FROM group_students gs WHERE gs.group_id = g.id) AS student_count,
+              (SELECT COUNT(*) FROM homeworks h WHERE h.group_id = g.id) AS homework_count
+       FROM groups g WHERE g.teacher_id = ? ORDER BY g.name`,
+    )
+    .all(teacherId);
+  const schedule = db
+    .prepare(
+      `SELECT s.group_id, s.weekday, s.start_time, s.end_time
+       FROM group_schedules s JOIN groups g ON g.id = s.group_id
+       WHERE g.teacher_id = ? ORDER BY s.weekday, s.start_time`,
+    )
+    .all(teacherId);
+  return groups.map((g) => ({ ...g, schedule: schedule.filter((s) => s.group_id === g.id) }));
+}
+
+export function isStudentInGroup(groupId, studentId) {
+  return Boolean(
+    getDb().prepare("SELECT 1 FROM group_students WHERE group_id = ? AND student_id = ?").get(groupId, studentId),
+  );
+}
+
+// ---- Attendance ----
+
+// Students of the group with their status on one date (null = not marked yet).
+export function attendanceSheet(groupId, date) {
+  return getDb()
+    .prepare(
+      `SELECT u.id, u.full_name, a.status
+       FROM group_students gs
+       JOIN users u ON u.id = gs.student_id
+       LEFT JOIN attendance a
+         ON a.group_id = gs.group_id AND a.student_id = gs.student_id AND a.lesson_date = ?
+       WHERE gs.group_id = ?
+       ORDER BY u.full_name`,
+    )
+    .all(date, groupId);
+}
+
+// Insert or update: one row per group + student + date (UNIQUE in the schema).
+export function saveAttendance(groupId, date, marks) {
+  const db = getDb();
+  const upsert = db.prepare(
+    `INSERT INTO attendance (group_id, student_id, lesson_date, status) VALUES (?, ?, ?, ?)
+     ON CONFLICT (group_id, student_id, lesson_date) DO UPDATE SET status = excluded.status`,
+  );
+  db.transaction(() => {
+    for (const { studentId, status } of marks) upsert.run(groupId, studentId, date, status);
+  })();
+}
+
+// Last lesson dates with counts, newest first.
+export function recentAttendanceDates(groupId, limit = 10) {
+  return getDb()
+    .prepare(
+      `SELECT lesson_date,
+              SUM(status = 'present') AS present,
+              SUM(status = 'late') AS late,
+              SUM(status = 'absent') AS absent
+       FROM attendance WHERE group_id = ?
+       GROUP BY lesson_date ORDER BY lesson_date DESC LIMIT ?`,
+    )
+    .all(groupId, limit);
+}
+
+// ---- Homeworks ----
+
+export function listHomeworks(groupId) {
+  return getDb()
+    .prepare(
+      `SELECT id, title, description, due_date, created_at
+       FROM homeworks WHERE group_id = ?
+       ORDER BY COALESCE(due_date, created_at) DESC, id DESC`,
+    )
+    .all(groupId);
+}
+
+export function getHomework(groupId, homeworkId) {
+  return getDb()
+    .prepare("SELECT id, title, description, due_date FROM homeworks WHERE id = ? AND group_id = ?")
+    .get(homeworkId, groupId);
+}
+
+// ---- Grades ----
+
+export function listGrades(groupId) {
+  return getDb()
+    .prepare(
+      `SELECT gr.id, gr.score, gr.comment, gr.graded_at, u.full_name AS student, h.title AS homework
+       FROM grades gr
+       JOIN users u ON u.id = gr.student_id
+       LEFT JOIN homeworks h ON h.id = gr.homework_id
+       WHERE gr.group_id = ?
+       ORDER BY gr.graded_at DESC, gr.id DESC`,
+    )
+    .all(groupId);
+}
+
+// A student gets one grade per homework: grading the same homework again updates it.
+// Grades without a homework (oral answer, test, ...) are always added.
+export function saveGrade(groupId, { student_id, homework_id, score, comment }) {
+  const db = getDb();
+  const existing =
+    homework_id &&
+    db
+      .prepare("SELECT id FROM grades WHERE group_id = ? AND student_id = ? AND homework_id = ?")
+      .get(groupId, student_id, homework_id);
+
+  if (existing) {
+    db.prepare("UPDATE grades SET score = ?, comment = ?, graded_at = datetime('now') WHERE id = ?").run(
+      score,
+      comment,
+      existing.id,
+    );
+    return "updated";
+  }
+  db.prepare(
+    "INSERT INTO grades (group_id, student_id, homework_id, score, comment) VALUES (?, ?, ?, ?, ?)",
+  ).run(groupId, student_id, homework_id, score, comment);
+  return "created";
+}
