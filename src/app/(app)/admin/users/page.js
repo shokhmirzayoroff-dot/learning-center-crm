@@ -4,6 +4,7 @@ import { getT } from "@/i18n";
 import { manageableRoles, STAFF_ROLES } from "@/lib/permissions";
 import { listUsers } from "@/lib/users";
 import { ButtonLink, PageHeader, StatusBadge, inputClass } from "@/components/ui";
+import Avatar from "@/components/avatar";
 
 const ROLE_BADGE = {
   admin: "bg-primary-soft text-primary",
@@ -33,7 +34,7 @@ export default async function UsersPage({ searchParams }) {
       <PageHeader title={t("users.title")} action={<ButtonLink href="/admin/users/new">+ {t("users.new")}</ButtonLink>} />
 
       {/* Plain GET form: filters live in the URL, so they survive reloads and can be shared. */}
-      <form className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+      <form className="mb-4 grid gap-2 rounded-xl bg-primary-soft/60 p-3 ring-1 ring-primary/20 sm:grid-cols-[1fr_auto_auto_auto]">
         <input name="q" defaultValue={q} placeholder={t("users.searchPlaceholder")} aria-label={t("common.search")} className={inputClass} />
         <select name="role" defaultValue={role} aria-label={t("users.role")} className={inputClass}>
           <option value="">{t("users.role")}: {t("common.all")}</option>
@@ -58,10 +59,13 @@ export default async function UsersPage({ searchParams }) {
           {users.map((u) => (
             <li key={u.id}>
               <Link href={`/admin/users/${u.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft">
-                <div className="min-w-0">
-                  <div className="truncate font-medium">{u.full_name}</div>
-                  <div className="truncate text-sm text-muted">
-                    @{u.username}{u.phone && ` · ${u.phone}`}
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar user={u} size="sm" />
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{u.full_name}</div>
+                    <div className="truncate text-sm text-muted">
+                      @{u.username}{u.phone && ` · ${u.phone}`}
+                    </div>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-sm">

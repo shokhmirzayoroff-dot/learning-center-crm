@@ -24,7 +24,7 @@ export default async function GradesPage({ params }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
-      <Card title={t("teacher.grades.new")}>
+      <Card title={t("teacher.grades.new")} tone="accent">
         {students.length === 0 ? (
           <p className="text-sm text-muted">{t("teacher.addStudentsFirst")}</p>
         ) : (

@@ -3,6 +3,7 @@ import { requireTeacherGroup } from "@/lib/teacher";
 import { getAvailableStudents, getGroupStudents } from "@/lib/groups";
 import ActionForm from "@/components/action-form";
 import { Card, inputClass, smallButton, removeButton } from "@/components/ui";
+import Avatar from "@/components/avatar";
 import { addGroupStudent, removeGroupStudent } from "./actions";
 
 export async function generateMetadata() {
@@ -18,7 +19,7 @@ export default async function TeacherGroupStudentsPage({ params }) {
   const groupId = <input type="hidden" name="group_id" value={group.id} />;
 
   return (
-    <Card title={`${t("groups.students")} (${students.length})`}>
+    <Card title={`${t("groups.students")} (${students.length})`} tone="secondary">
       {available.length === 0 ? (
         <p className="mb-3 text-sm text-muted">{t("groups.noAvailableStudents")}</p>
       ) : (
@@ -38,7 +39,8 @@ export default async function TeacherGroupStudentsPage({ params }) {
         <ul className="divide-y divide-line">
           {students.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <Avatar user={s} size="sm" />
                 <span className={s.is_active ? "" : "text-muted/60 line-through"}>{s.full_name}</span>
                 {s.phone && <span className="ml-2 text-sm text-muted">{s.phone}</span>}
               </div>

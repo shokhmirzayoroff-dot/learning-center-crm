@@ -6,8 +6,9 @@ import { getUser } from "@/lib/users";
 import { toId } from "@/lib/format";
 import ActionForm from "@/components/action-form";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
+import PhotoForm from "@/components/photo-form";
 import UserFields from "../user-fields";
-import { setUserActive, updateUser } from "../actions";
+import { removeUserPhoto, setUserActive, updateUser, uploadUserPhoto } from "../actions";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -23,21 +24,25 @@ export default async function EditUserPage({ params, searchParams }) {
   const justCreated = (await searchParams).created === "1";
 
   return (
-    <div className="max-w-lg space-y-4">
+    <div className="max-w-2xl space-y-4">
       <PageHeader title={user.full_name} back={{ href: "/admin/users", label: t("users.title") }} />
 
       {justCreated && (
         <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{t("users.created")}</p>
       )}
 
-      <Card>
+      <Card title={t("profile.photo")} tone="secondary">
+        <PhotoForm t={t} user={user} upload={uploadUserPhoto} remove={removeUserPhoto} hidden={<input type="hidden" name="id" value={user.id} />} />
+      </Card>
+
+      <Card title={t("users.editTitle")} tone="primary">
         <ActionForm action={updateUser} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
           <input type="hidden" name="id" value={user.id} />
           <UserFields t={t} user={user} />
         </ActionForm>
       </Card>
 
-      <Card title={t("common.status")}>
+      <Card title={t("common.status")} tone="accent">
         <div className="flex items-center justify-between gap-3">
           <StatusBadge active={user.is_active} labels={{ active: t("common.active"), inactive: t("common.inactive") }} />
           <form action={setUserActive}>

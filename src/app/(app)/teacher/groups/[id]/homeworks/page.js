@@ -18,7 +18,7 @@ export default async function HomeworksPage({ params }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card title={t("teacher.homeworks.new")}>
+      <Card title={t("teacher.homeworks.new")} tone="primary">
         <ActionForm action={createHomework} submitLabel={t("common.add")} pendingLabel={t("common.saving")} resetOnSuccess>
           <input type="hidden" name="group_id" value={group.id} />
           <HomeworkFields t={t} />
@@ -34,7 +34,7 @@ export default async function HomeworksPage({ params }) {
               <li key={h.id}>
                 <Link
                   href={`/teacher/groups/${group.id}/homeworks/${h.id}`}
-                  className="block rounded-lg border-l-4 border-primary bg-soft px-3 py-2 hover:ring-1 hover:ring-primary"
+                  className="block rounded-lg border-l-4 border-secondary bg-secondary-soft/50 px-3 py-2 hover:ring-1 hover:ring-secondary/40"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-medium">{h.title}</span>

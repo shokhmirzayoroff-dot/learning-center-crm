@@ -7,7 +7,8 @@ import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { canManageRole, STAFF_ROLES } from "@/lib/permissions";
-import { getUser } from "@/lib/users";
+import { getUser, saveProfileDetails } from "@/lib/users";
+import { deletePhoto, savePhoto } from "@/lib/photos";
 import { readUserForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
 
@@ -31,13 +32,14 @@ export async function createUser(formData) {
 
   let id;
   try {
-    id = getDb()
-      .prepare(
-        `INSERT INTO users (full_name, phone, username, password_hash, role)
-         VALUES (?, ?, ?, ?, ?)`,
-      )
-      .run(values.full_name, values.phone, values.username, bcrypt.hashSync(values.password, 10), values.role)
-      .lastInsertRowid;
+    const db = getDb();
+    id = db.transaction(() => {
+      const newId = db
+        .prepare("INSERT INTO users (full_name, username, password_hash, role) VALUES (?, ?, ?, ?)")
+        .run(values.full_name, values.username, bcrypt.hashSync(values.password, 10), values.role).lastInsertRowid;
+      saveProfileDetails(newId, values);
+      return newId;
+    })();
   } catch (e) {
     if (isUniqueError(e)) return { error: t("users.errors.usernameTaken") };
     throw e;
@@ -51,18 +53,14 @@ export async function updateUser(formData) {
   const target = await loadManageable(formData);
   if (!target) return { error: t("users.errors.role") };
 
-  const { values, errorKey } = readUserForm(formData, { passwordRequired: false });
+  const { values, errorKey } = readUserForm(formData, { passwordRequired: false, role: target.role });
   if (errorKey) return { error: t(errorKey) };
 
   const db = getDb();
   try {
     db.transaction(() => {
-      db.prepare("UPDATE users SET full_name = ?, phone = ?, username = ? WHERE id = ?").run(
-        values.full_name,
-        values.phone,
-        values.username,
-        target.id,
-      );
+      db.prepare("UPDATE users SET full_name = ?, username = ? WHERE id = ?").run(values.full_name, values.username, target.id);
+      saveProfileDetails(target.id, values);
       if (values.password) {
         db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(
           bcrypt.hashSync(values.password, 10),
@@ -90,5 +88,23 @@ export async function setUserActive(formData) {
   db.prepare("UPDATE users SET is_active = ? WHERE id = ?").run(active, target.id);
   if (!active) db.prepare("DELETE FROM sessions WHERE user_id = ?").run(target.id);
 
+  revalidatePath("/admin/users", "layout");
+}
+
+// Staff can set or remove the photo of a user they manage.
+export async function uploadUserPhoto(formData) {
+  const t = await getT();
+  const target = await loadManageable(formData);
+  if (!target) return { error: t("users.errors.role") };
+  const errorKey = await savePhoto(target.id, formData.get("photo"));
+  if (errorKey) return { error: t(errorKey) };
+  revalidatePath("/admin/users", "layout");
+  return { message: t("profile.photoSaved") };
+}
+
+export async function removeUserPhoto(formData) {
+  const target = await loadManageable(formData);
+  if (!target) return;
+  deletePhoto(target.id);
   revalidatePath("/admin/users", "layout");
 }
