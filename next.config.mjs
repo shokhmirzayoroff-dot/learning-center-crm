@@ -1,8 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components is off on purpose: every page reads the login cookie,
+  // so plain dynamic rendering is simpler and enough for this app.
   turbopack: {
     rules: {
       "*.css": {

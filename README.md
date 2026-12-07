@@ -9,7 +9,7 @@ No ORM: plain SQL.
 ## Status
 
 - [x] **Phase 1:** project foundation, database schema, auto-created super admin
-- [ ] Phase 2: login and sessions (username + password for all roles)
+- [x] **Phase 2:** login, httpOnly cookie sessions, role-based dashboards
 - [ ] Groups and schedules, students, teacher tools, payments, dashboard, student view
 
 ## Requirements
@@ -36,6 +36,7 @@ so `npm run db:init` is optional.
 | `SUPER_ADMIN_USERNAME`  | first run | Username of the first super admin                         |
 | `SUPER_ADMIN_PASSWORD`  | first run | Password of the first super admin (at least 8 characters) |
 | `SUPER_ADMIN_FULL_NAME` | no       | Display name. Default: `Super Admin`                       |
+| `SESSION_COOKIE_SECURE` | no       | `true`/`false`. Default: `true` only when `NODE_ENV=production`. Set `false` if you run `npm start` over plain `http://` (not localhost). |
 
 ### First super admin
 
@@ -58,9 +59,36 @@ Change the default password in `.env.local` before the first run.
 
 All roles log in with a username and password created by an admin.
 
+## Authentication
+
+- Login page: `/login`. Usernames are case-insensitive.
+- Passwords are stored as bcrypt hashes (`bcryptjs`).
+- On login a random token is stored in an **httpOnly**, `SameSite=Lax` cookie
+  named `session` (secure in production). The database keeps only the token's
+  SHA-256 hash in the `sessions` table. Sessions last 7 days.
+- Logout deletes the session row and the cookie.
+- Disabled users (`is_active = 0`) cannot log in and their sessions stop working.
+- After 5 wrong passwords for one username, that username is blocked for
+  15 minutes (in memory, resets on restart).
+
+### Access rules
+
+| Page           | Who can open it          |
+| -------------- | ------------------------ |
+| `/super-admin` | super_admin              |
+| `/admin`       | admin, super_admin       |
+| `/teacher`     | teacher                  |
+| `/student`     | student                  |
+| `/dashboard`, `/` | redirects to the user's own page |
+
+`src/proxy.js` sends visitors without a session cookie to `/login`.
+The real check is `requireUser([...roles])` from `src/lib/auth`, called at the
+top of every protected page. Call it in every future Server Action too.
+A user who opens a page of another role is sent to their own dashboard.
+
 ## Database
 
-Tables (see `db/migrations/001_initial_schema.sql`):
+Tables (see `db/migrations/`):
 
 | Table             | Purpose                                                        |
 | ----------------- | -------------------------------------------------------------- |
@@ -71,6 +99,7 @@ Tables (see `db/migrations/001_initial_schema.sql`):
 | `attendance`      | One row per student per lesson date: present, absent or late.  |
 | `homeworks`       | Homework given to a group.                                     |
 | `grades`          | Scores for a student, optionally linked to a homework.         |
+| `sessions`        | Login sessions (hashed token, user, expiry).                   |
 | `payments`        | Monthly status per student and group (`month` = `YYYY-MM`), paid or debt. |
 
 Foreign keys are enforced. Payments are financial records: a user or group
@@ -93,7 +122,11 @@ Stop the server and delete the `data/` folder. It is recreated on the next start
 ```
 db/migrations/        SQL migrations
 scripts/db-init.js    npm run db:init
-src/app/              pages (App Router)
+src/app/login/        login page, login/logout Server Actions
+src/app/(app)/        signed-in pages (shared header) per role
+src/app/              other pages (App Router)
+src/proxy.js          redirects visitors without a session cookie
 src/instrumentation.js  initializes the database on server start
+src/lib/auth/         sessions, requireUser(), roles, login rate limit
 src/lib/db/           connection, migration runner, super admin seed
 ```
