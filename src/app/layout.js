@@ -1,18 +1,23 @@
 import "./globals.css";
+import { getLocale, getT } from "@/i18n";
 
-export const metadata = {
-  title: "Learning Center CRM",
-  description: "Mini CRM for learning centers: students, groups and payments.",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return {
+    title: { default: t("appName"), template: `%s · ${t("appName")}` },
+  };
+}
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const locale = await getLocale();
+
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang={locale} className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900">
         {children}
       </body>

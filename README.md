@@ -10,6 +10,7 @@ No ORM: plain SQL.
 
 - [x] **Phase 1:** project foundation, database schema, auto-created super admin
 - [x] **Phase 2:** login, httpOnly cookie sessions, role-based dashboards
+- [x] Interface in Uzbek (default), English and Russian
 - [ ] Groups and schedules, students, teacher tools, payments, dashboard, student view
 
 ## Requirements
@@ -86,6 +87,25 @@ The real check is `requireUser([...roles])` from `src/lib/auth`, called at the
 top of every protected page. Call it in every future Server Action too.
 A user who opens a page of another role is sent to their own dashboard.
 
+## Languages
+
+The interface is available in Uzbek (default), English and Russian.
+Users switch with the **UZ / EN / RU** buttons on the login page and in the
+header. The choice is saved in the `lang` cookie for one year.
+
+Only screen text is translated. Code, database values and URLs stay in English.
+
+- Texts live in `src/i18n/uz.js`, `en.js` and `ru.js` (all three have the same keys).
+- In Server Components and Server Actions:
+  ```js
+  import { getT } from "@/i18n";
+  const t = await getT();
+  t("dashboard.welcome", { name: user.full_name });
+  ```
+- Client Components get already translated texts as props from the server page.
+- A missing text falls back to English, then to the key.
+- When you add a new text, add it to all three files.
+
 ## Database
 
 Tables (see `db/migrations/`):
@@ -127,6 +147,7 @@ src/app/(app)/        signed-in pages (shared header) per role
 src/app/              other pages (App Router)
 src/proxy.js          redirects visitors without a session cookie
 src/instrumentation.js  initializes the database on server start
+src/i18n/             translations (uz, en, ru) and getT()
 src/lib/auth/         sessions, requireUser(), roles, login rate limit
 src/lib/db/           connection, migration runner, super admin seed
 ```

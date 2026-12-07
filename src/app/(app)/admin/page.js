@@ -1,25 +1,30 @@
 import { requireUser } from "@/lib/auth";
+import { getT } from "@/i18n";
 import { countDebts, countGroups, countUsersByRole, currentMonth } from "@/lib/dashboard";
 import StatCard from "@/components/stat-card";
 
-export const metadata = { title: "Admin · Learning Center CRM" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("roles.admin") };
+}
 
 export default async function AdminPage() {
   // super_admin can open every admin page too.
   const user = await requireUser(["admin", "super_admin"]);
+  const t = await getT();
   const users = countUsersByRole();
   const month = currentMonth();
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Welcome, {user.full_name}</h1>
+      <h1 className="text-xl font-semibold">{t("dashboard.welcome", { name: user.full_name })}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label="Students" value={users.student ?? 0} />
-        <StatCard label="Teachers" value={users.teacher ?? 0} />
-        <StatCard label="Groups" value={countGroups()} />
-        <StatCard label={`Debts (${month})`} value={countDebts(month)} />
+        <StatCard label={t("dashboard.students")} value={users.student ?? 0} />
+        <StatCard label={t("dashboard.teachers")} value={users.teacher ?? 0} />
+        <StatCard label={t("dashboard.groups")} value={countGroups()} />
+        <StatCard label={t("dashboard.debts", { month })} value={countDebts(month)} />
       </div>
-      <p className="text-sm text-zinc-600">Students, groups and payments are coming in the next phases.</p>
+      <p className="text-sm text-zinc-600">{t("dashboard.soonAdmin")}</p>
     </div>
   );
 }

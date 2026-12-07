@@ -3,14 +3,15 @@
 import { useActionState } from "react";
 import { login } from "./actions";
 
-export default function LoginForm() {
+// `labels` are the translated texts, passed from the server page.
+export default function LoginForm({ labels }) {
   const [state, formAction, pending] = useActionState(login, {});
 
   return (
     <form action={formAction} className="mt-6 space-y-4">
       <div>
         <label htmlFor="username" className="block text-sm font-medium text-zinc-700">
-          Username
+          {labels.username}
         </label>
         <input
           id="username"
@@ -26,7 +27,7 @@ export default function LoginForm() {
 
       <div>
         <label htmlFor="password" className="block text-sm font-medium text-zinc-700">
-          Password
+          {labels.password}
         </label>
         <input
           id="password"
@@ -49,7 +50,7 @@ export default function LoginForm() {
         disabled={pending}
         className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 font-medium text-white hover:bg-zinc-700 disabled:opacity-60"
       >
-        {pending ? "Signing in..." : "Sign in"}
+        {pending ? labels.submitting : labels.submit}
       </button>
     </form>
   );
