@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { homeForRole } from "@/lib/auth/roles";
 import { STAFF_ROLES } from "@/lib/permissions";
-import { ensureMonthlyReportNotice, unreadCount } from "@/lib/notifications";
+import { NOTIFIED_ROLES, ensureMonthlyReportNotice, unreadCount } from "@/lib/notifications";
 import Link from "next/link";
 import Avatar from "@/components/avatar";
 import Brand from "@/components/brand";
@@ -19,7 +19,8 @@ export default async function AppLayout({ children }) {
   const home = homeForRole(user.role);
   const isSuper = user.role === "super_admin";
   if (isSuper) ensureMonthlyReportNotice(user.id);
-  const unread = isSuper ? unreadCount(user.id) : 0;
+  const hasBell = NOTIFIED_ROLES.includes(user.role);
+  const unread = hasBell ? unreadCount(user.id) : 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -34,9 +35,9 @@ export default async function AppLayout({ children }) {
                 {user.full_name} · {t(`roles.${user.role}`)}
               </span>
             </Link>
-            {isSuper && (
+            {hasBell && (
               <Link
-                href="/super-admin/notifications"
+                href="/notifications"
                 title={t("notifications.title")}
                 aria-label={`${t("notifications.title")} (${unread})`}
                 className="relative rounded-lg border border-line-strong p-1.5 hover:bg-soft"

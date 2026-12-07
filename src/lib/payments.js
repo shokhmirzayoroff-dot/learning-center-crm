@@ -38,6 +38,12 @@ export function paymentSheet({ month, groupId, status, method }) {
     .all(...args);
 }
 
+export function getPayment({ student_id, group_id, month }) {
+  return getDb()
+    .prepare("SELECT * FROM payments WHERE student_id = ? AND group_id = ? AND month = ?")
+    .get(student_id, group_id, month);
+}
+
 // Insert or update: one record per student + group + month (UNIQUE in the schema).
 export function savePayment({ student_id, group_id, month, amount, status, paid_at, method, note }) {
   getDb()
