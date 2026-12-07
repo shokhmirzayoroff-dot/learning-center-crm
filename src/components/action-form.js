@@ -10,7 +10,7 @@ export default function ActionForm({
   pendingLabel,
   resetOnSuccess = false,
   className = "space-y-4",
-  buttonClassName = "rounded-lg bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700 disabled:opacity-60",
+  buttonClassName = "rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-60",
   children,
 }) {
   const formRef = useRef(null);
@@ -31,12 +31,12 @@ export default function ActionForm({
     <form ref={formRef} onSubmit={onSubmit} className={className}>
       {children}
       {result.error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
           {result.error}
         </p>
       )}
       {result.message && (
-        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+        <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
           {result.message}
         </p>
       )}

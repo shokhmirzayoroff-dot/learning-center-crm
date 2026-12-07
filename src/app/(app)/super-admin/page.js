@@ -18,11 +18,11 @@ export default async function SuperAdminPage() {
       <h1 className="text-xl font-semibold">{t("dashboard.welcome", { name: user.full_name })}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label={t("dashboard.admins")} value={users.admin ?? 0} />
-        <StatCard label={t("dashboard.teachers")} value={users.teacher ?? 0} />
-        <StatCard label={t("dashboard.students")} value={users.student ?? 0} />
-        <StatCard label={t("dashboard.groups")} value={countGroups()} />
+        <StatCard tone="secondary" label={t("dashboard.teachers")} value={users.teacher ?? 0} />
+        <StatCard tone="accent" label={t("dashboard.students")} value={users.student ?? 0} />
+        <StatCard tone="secondary" label={t("dashboard.groups")} value={countGroups()} />
       </div>
-      <p className="text-sm text-zinc-600">{t("dashboard.soonSuperAdmin")}</p>
+      <p className="text-sm text-muted">{t("dashboard.soonSuperAdmin")}</p>
     </div>
   );
 }

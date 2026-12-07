@@ -20,11 +20,11 @@ export default async function AdminPage() {
       <h1 className="text-xl font-semibold">{t("dashboard.welcome", { name: user.full_name })}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label={t("dashboard.students")} value={users.student ?? 0} />
-        <StatCard label={t("dashboard.teachers")} value={users.teacher ?? 0} />
-        <StatCard label={t("dashboard.groups")} value={countGroups()} />
-        <StatCard label={t("dashboard.debts", { month })} value={countDebts(month)} />
+        <StatCard tone="secondary" label={t("dashboard.teachers")} value={users.teacher ?? 0} />
+        <StatCard tone="accent" label={t("dashboard.groups")} value={countGroups()} />
+        <StatCard tone="danger" label={t("dashboard.debts", { month })} value={countDebts(month)} />
       </div>
-      <p className="text-sm text-zinc-600">{t("dashboard.soonAdmin")}</p>
+      <p className="text-sm text-muted">{t("dashboard.soonAdmin")}</p>
     </div>
   );
 }

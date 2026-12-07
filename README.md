@@ -105,6 +105,20 @@ Pages for `super_admin` and `admin` (links in the header):
 Rules live in `src/lib/permissions.js`. Every Server Action checks them again,
 so hidden buttons are not the only protection.
 
+## Colours and dark mode
+
+Colours are CSS variables in `src/app/globals.css`: one block for light mode
+(`:root`) and one for dark mode (`[data-theme="dark"]`).
+Palette: **primary** indigo, **secondary** teal, **accent** amber.
+
+Components use the theme names, never raw colours:
+`bg-bg`, `bg-surface`, `bg-soft`, `border-line`, `text-fg`, `text-muted`,
+`bg-primary`, `text-on-primary`, `text-secondary`, `text-accent`,
+`bg-success-soft`, `text-danger`, ... To change the look, edit the variables only.
+
+The sun/moon button switches light and dark mode. The choice is saved in the
+`theme` cookie for one year. Default: light.
+
 ## Languages
 
 The interface is available in Uzbek (default), English and Russian.
