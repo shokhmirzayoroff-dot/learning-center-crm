@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { getT } from "@/i18n";
+import { manageableRoles, STAFF_ROLES } from "@/lib/permissions";
+import { listUsers } from "@/lib/users";
+import { ButtonLink, PageHeader, StatusBadge, inputClass } from "@/components/ui";
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("users.title") };
+}
+
+export default async function UsersPage({ searchParams }) {
+  const actor = await requireUser(STAFF_ROLES);
+  const t = await getT();
+  const roles = manageableRoles(actor.role);
+
+  const params = await searchParams;
+  const q = String(params.q ?? "").trim();
+  const role = roles.includes(params.role) ? params.role : "";
+  const status = ["active", "inactive"].includes(params.status) ? params.status : "";
+  const users = listUsers({ roles, q, role, status });
+  const statusLabels = { active: t("common.active"), inactive: t("common.inactive") };
+
+  return (
+    <div>
+      <PageHeader title={t("users.title")} action={<ButtonLink href="/admin/users/new">+ {t("users.new")}</ButtonLink>} />
+
+      {/* Plain GET form: filters live in the URL, so they survive reloads and can be shared. */}
+      <form className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+        <input name="q" defaultValue={q} placeholder={t("users.searchPlaceholder")} aria-label={t("common.search")} className={inputClass} />
+        <select name="role" defaultValue={role} aria-label={t("users.role")} className={inputClass}>
+          <option value="">{t("users.role")}: {t("common.all")}</option>
+          {roles.map((r) => (
+            <option key={r} value={r}>{t(`roles.${r}`)}</option>
+          ))}
+        </select>
+        <select name="status" defaultValue={status} aria-label={t("common.status")} className={inputClass}>
+          <option value="">{t("common.status")}: {t("common.all")}</option>
+          <option value="active">{t("common.active")}</option>
+          <option value="inactive">{t("common.inactive")}</option>
+        </select>
+        <button type="submit" className="rounded-lg border border-zinc-300 bg-white px-4 py-2 hover:bg-zinc-100">
+          {t("common.search")}
+        </button>
+      </form>
+
+      {users.length === 0 ? (
+        <p className="text-sm text-zinc-600">{t("users.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-zinc-200 rounded-xl bg-white shadow-sm ring-1 ring-zinc-200">
+          {users.map((u) => (
+            <li key={u.id}>
+              <Link href={`/admin/users/${u.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-zinc-50">
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{u.full_name}</div>
+                  <div className="truncate text-sm text-zinc-600">
+                    @{u.username}{u.phone && ` · ${u.phone}`}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-sm">
+                  <span className="text-zinc-600">{t(`roles.${u.role}`)}</span>
+                  <StatusBadge active={u.is_active} labels={statusLabels} />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
