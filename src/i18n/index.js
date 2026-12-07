@@ -35,3 +35,8 @@ export async function getT() {
   const dict = DICTIONARIES[await getLocale()];
   return (key, vars) => translate(dict, key, vars);
 }
+
+// Whole dictionary of the current language, e.g. to pass a few texts to a Client Component.
+export async function getDictionary() {
+  return DICTIONARIES[await getLocale()];
+}

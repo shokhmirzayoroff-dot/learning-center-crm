@@ -11,7 +11,8 @@ No ORM: plain SQL.
 - [x] **Phase 1:** project foundation, database schema, auto-created super admin
 - [x] **Phase 2:** login, httpOnly cookie sessions, role-based dashboards
 - [x] Interface in Uzbek (default), English and Russian
-- [ ] Groups and schedules, students, teacher tools, payments, dashboard, student view
+- [x] **Phase 3:** users and groups management
+- [ ] Teacher tools, payments, dashboard, full student view
 
 ## Requirements
 
@@ -87,6 +88,23 @@ The real check is `requireUser([...roles])` from `src/lib/auth`, called at the
 top of every protected page. Call it in every future Server Action too.
 A user who opens a page of another role is sent to their own dashboard.
 
+## Users and groups (Phase 3)
+
+Pages for `super_admin` and `admin` (links in the header):
+
+- **Users** (`/admin/users`): search by name, username or phone; filter by role
+  and status; create, edit (name, phone, username, new password), deactivate
+  and activate. The role is fixed after creation.
+  - `admin` manages teachers and students only.
+  - `super_admin` also manages admins. Super admin accounts are not editable here.
+  - Deactivating a user or changing their password logs them out everywhere.
+- **Groups** (`/admin/groups`): create and edit name, teacher and monthly fee;
+  add or remove lessons (weekday + start/end time); add active students or
+  remove students.
+
+Rules live in `src/lib/permissions.js`. Every Server Action checks them again,
+so hidden buttons are not the only protection.
+
 ## Languages
 
 The interface is available in Uzbek (default), English and Russian.
@@ -148,6 +166,9 @@ src/app/              other pages (App Router)
 src/proxy.js          redirects visitors without a session cookie
 src/instrumentation.js  initializes the database on server start
 src/i18n/             translations (uz, en, ru) and getT()
+src/lib/users.js, groups.js  queries for the management pages
+src/lib/validation.js form checks (returns i18n error keys)
+src/components/       shared UI (ActionForm, Field, Card, ...)
 src/lib/auth/         sessions, requireUser(), roles, login rate limit
 src/lib/db/           connection, migration runner, super admin seed
 ```
