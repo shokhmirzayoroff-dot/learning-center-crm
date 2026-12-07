@@ -1,6 +1,6 @@
 // Form validation. Each function returns { values } or { errorKey } (an i18n key).
 
-import { isValidDate } from "./dates";
+import { isValidDate, isValidMonth, today } from "./dates";
 
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,32}$/;
 const PHONE_RE = /^\+?[0-9 ()-]{7,20}$/;
@@ -109,5 +109,29 @@ export function readGradeForm(formData) {
     return { errorKey: "teacher.errors.score" };
   }
   if (values.comment && values.comment.length > 500) return { errorKey: "teacher.errors.comment" };
+  return { values };
+}
+
+export function readPaymentForm(formData) {
+  const amount = text(formData, "amount");
+  const values = {
+    student_id: Number(formData.get("student_id")) || null,
+    group_id: Number(formData.get("group_id")) || null,
+    month: text(formData, "month"),
+    amount: Number(amount),
+    status: text(formData, "status"),
+    paid_at: text(formData, "paid_at") || null,
+    note: text(formData, "note") || null,
+  };
+  if (!values.student_id || !values.group_id || !isValidMonth(values.month)) return { errorKey: "common.notFound" };
+  if (!["paid", "debt"].includes(values.status)) return { errorKey: "payments.errors.status" };
+  if (amount === "" || !Number.isInteger(values.amount) || values.amount < 0) return { errorKey: "payments.errors.amount" };
+  if (values.note && values.note.length > 200) return { errorKey: "payments.errors.note" };
+  if (values.status === "paid") {
+    values.paid_at ??= today();
+    if (!isValidDate(values.paid_at)) return { errorKey: "teacher.errors.date" };
+  } else {
+    values.paid_at = null; // a debt has no payment date
+  }
   return { values };
 }

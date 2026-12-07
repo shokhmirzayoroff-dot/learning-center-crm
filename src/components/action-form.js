@@ -19,7 +19,8 @@ export default function ActionForm({
 
   function onSubmit(event) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    // Include the clicked submit button (name/value), e.g. status=paid.
+    const formData = new FormData(event.currentTarget, event.nativeEvent.submitter);
     startTransition(async () => {
       const next = (await action(formData)) ?? {};
       setResult(next);
@@ -40,9 +41,11 @@ export default function ActionForm({
           {result.message}
         </p>
       )}
-      <button type="submit" disabled={pending} className={buttonClassName}>
-        {pending ? pendingLabel ?? submitLabel : submitLabel}
-      </button>
+      {submitLabel && (
+        <button type="submit" disabled={pending} className={buttonClassName}>
+          {pending ? pendingLabel ?? submitLabel : submitLabel}
+        </button>
+      )}
     </form>
   );
 }

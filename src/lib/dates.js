@@ -17,3 +17,13 @@ export function isValidDate(value) {
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
+
+// true for 'YYYY-MM' with a real month.
+export function isValidMonth(value) {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value ?? "");
+}
+
+// A valid 'YYYY-MM' from a URL param, or the current month.
+export function pickMonth(value) {
+  return isValidMonth(value) ? value : currentMonth();
+}

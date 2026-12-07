@@ -1,0 +1,80 @@
+import "server-only";
+import { getDb } from "@/lib/db";
+
+// One row per student per group for a month.
+// A student without a payment record that month counts as "debt" (not paid yet),
+// and the amount defaults to the group's monthly fee.
+const SHEET_SQL = `
+  SELECT u.id AS student_id, u.full_name, u.photo_path, u.phone,
+         g.id AS group_id, g.name AS group_name, g.monthly_fee,
+         p.id AS payment_id, p.paid_at, p.note,
+         COALESCE(p.amount, g.monthly_fee) AS amount,
+         COALESCE(p.status, 'debt') AS status
+  FROM group_students gs
+  JOIN users u ON u.id = gs.student_id
+  JOIN groups g ON g.id = gs.group_id
+  LEFT JOIN payments p
+    ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
+  WHERE (u.is_active = 1 OR p.id IS NOT NULL)`;
+
+export function paymentSheet({ month, groupId, status }) {
+  const where = [];
+  const args = [month];
+  if (groupId) {
+    where.push("g.id = ?");
+    args.push(groupId);
+  }
+  if (status) {
+    where.push("COALESCE(p.status, 'debt') = ?");
+    args.push(status);
+  }
+  const extra = where.length ? ` AND ${where.join(" AND ")}` : "";
+  return getDb()
+    .prepare(`${SHEET_SQL}${extra} ORDER BY g.name, u.full_name`)
+    .all(...args);
+}
+
+// Insert or update: one record per student + group + month (UNIQUE in the schema).
+export function savePayment({ student_id, group_id, month, amount, status, paid_at, note }) {
+  getDb()
+    .prepare(
+      `INSERT INTO payments (student_id, group_id, month, amount, status, paid_at, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (student_id, group_id, month)
+       DO UPDATE SET amount = excluded.amount, status = excluded.status,
+                     paid_at = excluded.paid_at, note = excluded.note`,
+    )
+    .run(student_id, group_id, month, amount, status, paid_at, note);
+}
+
+// Totals for the dashboard and the payments page.
+export function monthSummary(month) {
+  const db = getDb();
+  const totals = db
+    .prepare(
+      `SELECT COUNT(*) AS rows,
+              COALESCE(SUM(CASE WHEN status = 'paid' THEN amount END), 0) AS collected,
+              COALESCE(SUM(CASE WHEN status = 'debt' THEN amount END), 0) AS debt_amount,
+              COUNT(CASE WHEN status = 'debt' THEN 1 END) AS debt_count,
+              COUNT(CASE WHEN status = 'paid' THEN 1 END) AS paid_count
+       FROM (${SHEET_SQL})`,
+    )
+    .get(month);
+  const students = db.prepare("SELECT COUNT(*) FROM users WHERE role = 'student' AND is_active = 1").pluck().get();
+  // A group is active when it has at least one active student.
+  const activeGroups = db
+    .prepare(
+      `SELECT COUNT(DISTINCT gs.group_id) FROM group_students gs
+       JOIN users u ON u.id = gs.student_id WHERE u.is_active = 1`,
+    )
+    .pluck()
+    .get();
+  return { ...totals, students, activeGroups };
+}
+
+// Biggest unpaid amounts first.
+export function topDebtors(month, limit = 8) {
+  return getDb()
+    .prepare(`SELECT * FROM (${SHEET_SQL}) WHERE status = 'debt' ORDER BY amount DESC, full_name LIMIT ?`)
+    .all(month, limit);
+}

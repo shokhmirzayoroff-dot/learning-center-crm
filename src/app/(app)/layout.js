@@ -46,6 +46,7 @@ export default async function AppLayout({ children }) {
               ? [
                   { href: "/admin/users", label: t("nav.users") },
                   { href: "/admin/groups", label: t("nav.groups") },
+                  { href: "/admin/payments", label: t("nav.payments") },
                 ]
               : []),
             { href: "/profile", label: t("nav.profile") },
