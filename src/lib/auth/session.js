@@ -47,7 +47,7 @@ export async function getSessionUser() {
 
   const user = getDb()
     .prepare(
-      `SELECT u.id, u.full_name, u.username, u.role
+      `SELECT u.id, u.full_name, u.username, u.role, u.photo_path
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.id = ? AND s.expires_at > ? AND u.is_active = 1`,
@@ -65,4 +65,10 @@ export async function deleteSession() {
     getDb().prepare("DELETE FROM sessions WHERE id = ?").run(hashToken(token));
   }
   cookieStore.delete(SESSION_COOKIE);
+}
+
+// Logs the user out everywhere except this browser (e.g. after a password change).
+export async function deleteOtherSessions(userId) {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  getDb().prepare("DELETE FROM sessions WHERE user_id = ? AND id != ?").run(userId, hashToken(token));
 }

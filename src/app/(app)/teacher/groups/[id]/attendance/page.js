@@ -4,6 +4,7 @@ import { attendanceSheet, recentAttendanceDates, requireTeacherGroup } from "@/l
 import { isValidDate, today } from "@/lib/dates";
 import ActionForm from "@/components/action-form";
 import { Card, inputClass } from "@/components/ui";
+import Avatar from "@/components/avatar";
 import { saveGroupAttendance } from "../actions";
 
 export async function generateMetadata() {
@@ -29,56 +30,63 @@ export default async function AttendancePage({ params, searchParams }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
-      <Card>
-        {/* GET form: the date lives in the URL. */}
-        <form className="mb-4 flex flex-wrap items-end gap-2">
-          <label className="text-sm font-medium text-fg">
-            {t("teacher.attendance.date")}
-            <input type="date" name="date" defaultValue={date} className={`${inputClass} mt-1`} />
-          </label>
-          <button type="submit" className="rounded-lg border border-line-strong px-4 py-2 hover:bg-soft">
-            {t("teacher.attendance.show")}
-          </button>
-        </form>
+      <div className="space-y-4">
+        <Card tone="primary">
+          {/* GET form: the date lives in the URL. */}
+          <form className="flex flex-wrap items-end gap-2">
+            <label className="text-sm font-medium text-fg">
+              {t("teacher.attendance.date")}
+              <input type="date" name="date" defaultValue={date} className={`${inputClass} mt-1`} />
+            </label>
+            <button type="submit" className="rounded-lg border border-primary/30 bg-surface px-4 py-2 font-medium text-primary hover:bg-primary-soft">
+              {t("teacher.attendance.show")}
+            </button>
+          </form>
+        </Card>
 
-        {sheet.length === 0 ? (
-          <p className="text-sm text-muted">{t("teacher.addStudentsFirst")}</p>
-        ) : (
-          // key: another date gives a fresh form with that date's saved values.
-          <ActionForm key={date} action={saveGroupAttendance} submitLabel={t("teacher.attendance.save")} pendingLabel={t("common.saving")}>
-            <input type="hidden" name="group_id" value={group.id} />
-            <input type="hidden" name="date" value={date} />
-            <ul className="divide-y divide-line">
-              {sheet.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <div>
-                    <div>{s.full_name}</div>
-                    {!s.status && <div className="text-xs text-muted">{t("teacher.attendance.notMarked")}</div>}
-                  </div>
-                  <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm" role="radiogroup" aria-label={s.full_name}>
-                    {["present", "late", "absent"].map((status) => (
-                      <label key={status} className="cursor-pointer">
-                        <input
-                          type="radio"
-                          name={`status_${s.id}`}
-                          value={status}
-                          defaultChecked={(s.status ?? "present") === status}
-                          className="peer sr-only"
-                        />
-                        <span className={`block px-3 py-1.5 text-muted hover:bg-soft peer-focus-visible:ring-2 peer-focus-visible:ring-primary ${STATUS_STYLE[status]}`}>
-                          {t(`teacher.attendance.${status}`)}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </ActionForm>
-        )}
-      </Card>
+        <Card>
+          {sheet.length === 0 ? (
+            <p className="text-sm text-muted">{t("teacher.addStudentsFirst")}</p>
+          ) : (
+            // key: another date gives a fresh form with that date's saved values.
+            <ActionForm key={date} action={saveGroupAttendance} submitLabel={t("teacher.attendance.save")} pendingLabel={t("common.saving")}>
+              <input type="hidden" name="group_id" value={group.id} />
+              <input type="hidden" name="date" value={date} />
+              <ul className="divide-y divide-line">
+                {sheet.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <div className="flex items-center gap-2">
+                      <Avatar user={s} size="sm" />
+                      <div>
+                        <div>{s.full_name}</div>
+                        {!s.status && <div className="text-xs text-muted">{t("teacher.attendance.notMarked")}</div>}
+                      </div>
+                    </div>
+                    <div className="flex overflow-hidden rounded-lg border border-line-strong text-sm" role="radiogroup" aria-label={s.full_name}>
+                      {["present", "late", "absent"].map((status) => (
+                        <label key={status} className="cursor-pointer">
+                          <input
+                            type="radio"
+                            name={`status_${s.id}`}
+                            value={status}
+                            defaultChecked={(s.status ?? "present") === status}
+                            className="peer sr-only"
+                          />
+                          <span className={`block px-3 py-1.5 text-muted hover:bg-soft peer-focus-visible:ring-2 peer-focus-visible:ring-primary ${STATUS_STYLE[status]}`}>
+                            {t(`teacher.attendance.${status}`)}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </ActionForm>
+          )}
+        </Card>
+      </div>
 
-      <Card title={t("teacher.attendance.recent")}>
+      <Card title={t("teacher.attendance.recent")} tone="secondary">
         {recent.length === 0 ? (
           <p className="text-sm text-muted">{t("teacher.attendance.noRecent")}</p>
         ) : (
@@ -87,7 +95,7 @@ export default async function AttendancePage({ params, searchParams }) {
               <li key={r.lesson_date}>
                 <Link
                   href={`${base}?date=${r.lesson_date}`}
-                  className={`flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-soft ${r.lesson_date === date ? "bg-primary-soft text-primary" : ""}`}
+                  className={`flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-surface ${r.lesson_date === date ? "bg-surface font-medium text-secondary shadow-sm" : ""}`}
                 >
                   <span>{r.lesson_date}</span>
                   <span className="flex gap-1 text-xs font-medium">

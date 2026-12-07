@@ -16,9 +16,9 @@ export default async function NewUserPage() {
   const t = await getT();
 
   return (
-    <div className="max-w-lg">
+    <div className="max-w-2xl">
       <PageHeader title={t("users.new")} back={{ href: "/admin/users", label: t("users.title") }} />
-      <Card>
+      <Card tone="primary">
         <ActionForm action={createUser} submitLabel={t("common.create")} pendingLabel={t("common.saving")}>
           <UserFields t={t} roles={manageableRoles(actor.role)} />
         </ActionForm>

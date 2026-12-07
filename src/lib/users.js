@@ -1,7 +1,8 @@
 import "server-only";
 import { getDb } from "@/lib/db";
 
-const USER_FIELDS = "id, full_name, phone, username, role, is_active, created_at";
+const USER_FIELDS =
+  "id, full_name, phone, username, role, is_active, created_at, photo_path, birth_date, address, father_phone, mother_phone";
 
 // List users with optional text search, role and status filters.
 // `roles` limits the result to the roles the current user may manage.
@@ -36,4 +37,14 @@ export function listActiveByRole(role) {
   return getDb()
     .prepare("SELECT id, full_name, username FROM users WHERE role = ? AND is_active = 1 ORDER BY full_name")
     .all(role);
+}
+
+// Contact and personal details (see readProfileDetails in validation.js).
+export function saveProfileDetails(userId, v) {
+  getDb()
+    .prepare(
+      `UPDATE users SET phone = ?, birth_date = ?, address = ?, father_phone = ?, mother_phone = ?
+       WHERE id = ?`,
+    )
+    .run(v.phone, v.birth_date, v.address, v.father_phone, v.mother_phone, userId);
 }

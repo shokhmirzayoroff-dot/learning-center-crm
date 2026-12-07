@@ -8,6 +8,7 @@ import { getUser, listActiveByRole } from "@/lib/users";
 import { toId } from "@/lib/format";
 import ActionForm from "@/components/action-form";
 import { Card, Field, PageHeader, inputClass, removeButton, smallButton } from "@/components/ui";
+import Avatar from "@/components/avatar";
 import GroupFields from "../group-fields";
 import {
   addScheduleItem,
@@ -49,14 +50,14 @@ export default async function EditGroupPage({ params, searchParams }) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={t("groups.editTitle")}>
+        <Card title={t("groups.editTitle")} tone="primary">
           <ActionForm action={updateGroup} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
             {groupId}
             <GroupFields t={t} group={group} teachers={teachers} />
           </ActionForm>
         </Card>
 
-        <Card title={t("groups.schedule")}>
+        <Card title={t("groups.schedule")} tone="secondary">
           {schedule.length === 0 ? (
             <p className="mb-3 text-sm text-muted">{t("groups.noSchedule")}</p>
           ) : (
@@ -98,7 +99,7 @@ export default async function EditGroupPage({ params, searchParams }) {
         </Card>
       </div>
 
-      <Card title={`${t("groups.students")} (${students.length})`}>
+      <Card title={`${t("groups.students")} (${students.length})`} tone="accent">
         {available.length === 0 ? (
           <p className="mb-3 text-sm text-muted">{t("groups.noAvailableStudents")}</p>
         ) : (
@@ -118,7 +119,8 @@ export default async function EditGroupPage({ params, searchParams }) {
           <ul className="divide-y divide-line">
             {students.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-                <Link href={`/admin/users/${s.id}`} className="min-w-0 hover:underline">
+                <Link href={`/admin/users/${s.id}`} className="flex min-w-0 items-center gap-2 hover:underline">
+                  <Avatar user={s} size="sm" />
                   <span className={s.is_active ? "" : "text-muted/60 line-through"}>{s.full_name}</span>
                   {s.phone && <span className="ml-2 text-sm text-muted">{s.phone}</span>}
                 </Link>

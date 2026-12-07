@@ -46,7 +46,7 @@ export function isStudentInGroup(groupId, studentId) {
 export function attendanceSheet(groupId, date) {
   return getDb()
     .prepare(
-      `SELECT u.id, u.full_name, a.status
+      `SELECT u.id, u.full_name, u.photo_path, a.status
        FROM group_students gs
        JOIN users u ON u.id = gs.student_id
        LEFT JOIN attendance a

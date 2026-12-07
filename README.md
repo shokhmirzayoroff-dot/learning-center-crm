@@ -13,6 +13,7 @@ No ORM: plain SQL.
 - [x] Interface in Uzbek (default), English and Russian
 - [x] **Phase 3:** users and groups management
 - [x] **Phase 4:** teacher workspace (students, attendance, homeworks, grades)
+- [x] Profiles with photos for every role; soft coloured panels
 - [ ] Payments, dashboard, full student view
 
 ## Requirements
@@ -39,6 +40,7 @@ so `npm run db:init` is optional.
 | `SUPER_ADMIN_USERNAME`  | first run | Username of the first super admin                         |
 | `SUPER_ADMIN_PASSWORD`  | first run | Password of the first super admin (at least 8 characters) |
 | `SUPER_ADMIN_FULL_NAME` | no       | Display name. Default: `Super Admin`                       |
+| `UPLOADS_DIR`           | no       | Folder for uploaded files. Default: `data/uploads`         |
 | `APP_TIMEZONE`          | no       | Time zone for "today" and the current month. Default: `Asia/Tashkent` |
 | `SESSION_COOKIE_SECURE` | no       | `true`/`false`. Default: `true` only when `NODE_ENV=production`. Set `false` if you run `npm start` over plain `http://` (not localhost). |
 
@@ -127,11 +129,28 @@ group on every page and every Server Action; other groups return 404.
 
 "Today" uses the `APP_TIMEZONE` env var (default `Asia/Tashkent`).
 
+## Profiles
+
+Every user has a **Profile** page (`/profile`, also the avatar in the header):
+
+- Photo: JPG, PNG or WEBP, up to 2 MB. The real type is checked from the
+  file's first bytes. Files are stored in `UPLOADS_DIR/photos`
+  (default `data/uploads/photos`, not in git) and served by `/avatar/[id]`
+  to signed-in users only. A new photo replaces and deletes the old one.
+- Users edit their own phone, date of birth and address; students also
+  father's and mother's phone. Users can change their password (current
+  password required; other devices are logged out).
+- Name, username and role stay admin-only. Admins edit all of these fields,
+  and the photo, on the user page.
+
 ## Colours and dark mode
 
 Colours are CSS variables in `src/app/globals.css`: one block for light mode
 (`:root`) and one for dark mode (`[data-theme="dark"]`).
 Palette: **primary** indigo, **secondary** teal, **accent** amber.
+
+Page sections use `<Card tone="primary|secondary|accent">` for soft tinted
+panels (for example the date picker and the recent lessons on the attendance page).
 
 Components use the theme names, never raw colours:
 `bg-bg`, `bg-surface`, `bg-soft`, `border-line`, `text-fg`, `text-muted`,
@@ -173,6 +192,7 @@ Tables (see `db/migrations/`):
 | `attendance`      | One row per student per lesson date: present, absent or late.  |
 | `homeworks`       | Homework given to a group.                                     |
 | `grades`          | Scores for a student, optionally linked to a homework.         |
+| `users` (003)      | Adds `photo_path`, `birth_date`, `address`, `father_phone`, `mother_phone`. |
 | `sessions`        | Login sessions (hashed token, user, expiry).                   |
 | `payments`        | Monthly status per student and group (`month` = `YYYY-MM`), paid or debt. |
 
@@ -189,7 +209,7 @@ Never edit a migration that has already been applied.
 
 ### Reset the local database
 
-Stop the server and delete the `data/` folder. It is recreated on the next start.
+Stop the server and delete the `data/` folder (database and uploaded photos). It is recreated on the next start.
 
 ## Project structure
 

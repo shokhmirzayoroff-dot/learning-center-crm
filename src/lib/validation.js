@@ -1,27 +1,52 @@
 // Form validation. Each function returns { values } or { errorKey } (an i18n key).
 
+import { isValidDate } from "./dates";
+
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,32}$/;
 const PHONE_RE = /^\+?[0-9 ()-]{7,20}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-import { isValidDate } from "./dates";
 
 export const MAX_SCORE = 100;
 
 const text = (formData, name) => String(formData.get(name) ?? "").trim();
 
-export function readUserForm(formData, { passwordRequired }) {
+// Contact and personal details: used by the admin user form and the profile page.
+// Parent phones are only kept for students.
+export function readProfileDetails(formData, role) {
+  const isStudent = role === "student";
   const values = {
-    full_name: text(formData, "full_name"),
     phone: text(formData, "phone") || null,
+    birth_date: text(formData, "birth_date") || null,
+    address: text(formData, "address") || null,
+    father_phone: isStudent ? text(formData, "father_phone") || null : null,
+    mother_phone: isStudent ? text(formData, "mother_phone") || null : null,
+  };
+  for (const field of ["phone", "father_phone", "mother_phone"]) {
+    if (values[field] && !PHONE_RE.test(values[field])) return { errorKey: "users.errors.phone" };
+  }
+  if (values.birth_date && (!isValidDate(values.birth_date) || values.birth_date > new Date().toISOString().slice(0, 10))) {
+    return { errorKey: "profile.errors.birthDate" };
+  }
+  if (values.address && values.address.length > 200) return { errorKey: "profile.errors.address" };
+  return { values };
+}
+
+// `role`: the existing user's role when editing; on create it comes from the form.
+export function readUserForm(formData, { passwordRequired, role }) {
+  const userRole = role ?? text(formData, "role");
+  const details = readProfileDetails(formData, userRole);
+  if (details.errorKey) return details;
+
+  const values = {
+    ...details.values,
+    full_name: text(formData, "full_name"),
     username: text(formData, "username"),
     password: String(formData.get("password") ?? ""),
-    role: text(formData, "role"),
+    role: userRole,
   };
 
   if (!values.full_name || values.full_name.length > 100) return { errorKey: "users.errors.fullName" };
   if (!USERNAME_RE.test(values.username)) return { errorKey: "users.errors.username" };
-  if (values.phone && !PHONE_RE.test(values.phone)) return { errorKey: "users.errors.phone" };
   if ((passwordRequired || values.password) && values.password.length < 8) {
     return { errorKey: "users.errors.password" };
   }

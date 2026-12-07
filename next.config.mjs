@@ -2,6 +2,10 @@
 const nextConfig = {
   // Cache Components is off on purpose: every page reads the login cookie,
   // so plain dynamic rendering is simpler and enough for this app.
+  experimental: {
+    // Profile photos are sent through Server Actions (photo limit is 2 MB).
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

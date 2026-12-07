@@ -45,10 +45,19 @@ export function ButtonLink({ href, children }) {
   );
 }
 
-export function Card({ title, children }) {
+// Soft tinted panels: each section can get its own theme colour.
+const CARD_TONES = {
+  plain: { box: "bg-surface ring-line", title: "" },
+  primary: { box: "bg-primary-soft/60 ring-primary/20", title: "text-primary" },
+  secondary: { box: "bg-secondary-soft/60 ring-secondary/20", title: "text-secondary" },
+  accent: { box: "bg-accent-soft/60 ring-accent/25", title: "text-accent" },
+};
+
+export function Card({ title, tone = "plain", children }) {
+  const style = CARD_TONES[tone];
   return (
-    <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-line">
-      {title && <h2 className="mb-3 font-medium">{title}</h2>}
+    <section className={`rounded-xl p-4 shadow-sm ring-1 ${style.box}`}>
+      {title && <h2 className={`mb-3 font-semibold ${style.title}`}>{title}</h2>}
       {children}
     </section>
   );

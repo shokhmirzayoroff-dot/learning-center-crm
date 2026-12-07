@@ -19,7 +19,7 @@ export default async function NewGroupPage() {
   return (
     <div className="max-w-lg">
       <PageHeader title={t("groups.new")} back={{ href: "/admin/groups", label: t("groups.title") }} />
-      <Card>
+      <Card tone="primary">
         <ActionForm action={createGroup} submitLabel={t("common.create")} pendingLabel={t("common.saving")}>
           <GroupFields t={t} teachers={listActiveByRole("teacher")} />
         </ActionForm>

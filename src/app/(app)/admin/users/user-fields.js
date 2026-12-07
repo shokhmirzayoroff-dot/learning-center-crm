@@ -1,4 +1,5 @@
 import { Field, inputClass } from "@/components/ui";
+import ProfileFields from "@/components/profile-fields";
 
 // Shared inputs for the create and edit user forms.
 export default function UserFields({ t, user, roles }) {
@@ -7,9 +8,6 @@ export default function UserFields({ t, user, roles }) {
     <>
       <Field label={t("users.fullName")} htmlFor="full_name">
         <input id="full_name" name="full_name" defaultValue={user?.full_name} required maxLength={100} className={inputClass} />
-      </Field>
-      <Field label={`${t("users.phone")} (${t("common.optional")})`} htmlFor="phone">
-        <input id="phone" name="phone" type="tel" defaultValue={user?.phone ?? ""} placeholder="+998 90 123 45 67" className={inputClass} />
       </Field>
       <Field label={t("users.username")} htmlFor="username">
         <input id="username" name="username" defaultValue={user?.username} required autoCapitalize="none" autoComplete="off" className={inputClass} />
@@ -34,6 +32,7 @@ export default function UserFields({ t, user, roles }) {
           <div className="py-2">{t(`roles.${user.role}`)}</div>
         </Field>
       )}
+      <ProfileFields t={t} user={user} showParents={isNew ? "maybe" : user.role === "student" ? "yes" : null} />
     </>
   );
 }
