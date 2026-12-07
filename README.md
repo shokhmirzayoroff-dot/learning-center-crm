@@ -6,35 +6,59 @@ students, attendance, homework, grades and monthly payments.
 **Stack:** Next.js (App Router) · Tailwind CSS · SQLite (`better-sqlite3`) · `bcryptjs`.
 No ORM: plain SQL.
 
-## Status
+## Features
 
-- [x] **Phase 1:** project foundation, database schema, auto-created super admin
-- [x] **Phase 2:** login, httpOnly cookie sessions, role-based dashboards
-- [x] Interface in Uzbek (default), English and Russian
-- [x] **Phase 3:** users and groups management
-- [x] **Phase 4:** teacher workspace (students, attendance, homeworks, grades)
-- [x] Profiles with photos for every role; soft coloured panels
-- [x] **Phase 5:** monthly payments and dashboard summary
-- [x] Payment methods, monthly report and notifications (super admin)
-- [ ] Full student view
+- Four roles: super admin, admin, teacher, student (username + password).
+- Users and groups management, weekly schedules, students in many groups.
+- Teacher workspace: attendance, homework, grades (0–100).
+- Monthly payments (paid / debt, amount, method), dashboards and debtors.
+- Super admin monthly report and in-app notifications; students are
+  notified when a payment is received.
+- Student dashboard: groups, schedule, attendance, homework, grades, payments.
+- Profiles with photos. Uzbek (default), English and Russian. Light and dark theme.
+- Installable app (PWA) on Android, iOS and desktop.
 
 ## Requirements
 
-- Node.js 22.9 or newer
+- Node.js 22.9 or newer (`node -v`)
+- npm (comes with Node.js)
 
-## Getting started
+## 1. Install
 
 ```bash
+git clone https://github.com/shokhmirzayoroff-dot/learning-center-crm.git
+cd learning-center-crm
 npm install
-cp .env.example .env.local   # then edit the values
-npm run db:init              # optional: create the database now
-npm run dev                  # http://localhost:3000
 ```
 
-The database is also created automatically when the server starts,
-so `npm run db:init` is optional.
+## 2. Configure `.env.local`
 
-## Environment variables
+```bash
+cp .env.example .env.local
+```
+
+Open `.env.local` and set at least:
+
+```ini
+SUPER_ADMIN_USERNAME=owner
+SUPER_ADMIN_PASSWORD=<a long random password>
+SUPER_ADMIN_FULL_NAME=Your Name
+```
+
+Use a **strong** password: 12+ characters, not a word, not used anywhere
+else. To generate one:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))"
+```
+
+The super admin is created only on the **first** start, when no super admin
+exists yet (the password is stored as a bcrypt hash). Changing these values
+later does not change the existing account; change the password on the
+Profile page instead. Never use the example password `change-me-now` on a
+real server, and never commit `.env.local` (it is in `.gitignore`).
+
+All variables:
 
 | Variable                | Required | Description                                                |
 | ----------------------- | -------- | ---------------------------------------------------------- |
@@ -46,19 +70,51 @@ so `npm run db:init` is optional.
 | `APP_TIMEZONE`          | no       | Time zone for "today" and the current month. Default: `Asia/Tashkent` |
 | `SESSION_COOKIE_SECURE` | no       | `true`/`false`. Default: `true` only when `NODE_ENV=production`. Set `false` if you run `npm start` over plain `http://` (not localhost). |
 
-### First super admin
+## 3. Run locally
 
-On startup the app checks whether any `super_admin` user exists.
-If none exists, it creates one from `SUPER_ADMIN_USERNAME` and
-`SUPER_ADMIN_PASSWORD` (the password is stored as a bcrypt hash).
-If a super admin already exists, these variables are ignored, so changing
-them later does **not** change the existing password.
+```bash
+npm run dev        # http://localhost:3000
+```
 
-Change the default password in `.env.local` before the first run.
+The database (`data/crm.db`) and all migrations are applied automatically
+on start. `npm run db:init` does the same without starting the server.
+Log in with the super admin from `.env.local`, then create admins,
+teachers, students and groups.
+
+## 4. Production
+
+```bash
+npm run build
+npm start          # port 3000; use PORT=8080 npm start for another port
+```
+
+- Run it behind HTTPS (for example nginx or Caddy as a reverse proxy).
+  Secure cookies and the installable app need HTTPS.
+- Keep the process running with a service manager (systemd, pm2 or Docker).
+- Back up the `data/` folder (database and photos) regularly. A safe copy
+  while running: `sqlite3 data/crm.db ".backup data/backup.db"`.
+- After `git pull`, run `npm install && npm run build` and restart.
+  New migrations are applied on start.
+
+## Install as an app (PWA)
+
+On the deployed HTTPS site (or `http://localhost` with `npm start`):
+
+- **Android (Chrome):** menu → *Install app*, or the button on the Profile page.
+- **iPhone / iPad (Safari):** Share → *Add to Home Screen*.
+- **Desktop (Chrome / Edge):** the install icon in the address bar, or the Profile page button.
+
+The app opens in its own window. Files: `src/app/manifest.js`
+(`/manifest.webmanifest`), icons in `public/icons/` (made by
+`node scripts/make-icons.cjs`), service worker `public/sw.js` (registered in
+production only). The service worker caches only static files, never
+private pages, and shows `public/offline.html` without internet. It already
+handles `push` events, so web push can be added later in `notify()`
+(`src/lib/notifications.js`).
 
 ## Roles
 
-| Role          | Can do (planned)                                                          |
+| Role          | Can do                                                                    |
 | ------------- | ------------------------------------------------------------------------- |
 | `super_admin` | Everything, including managing admins. Created automatically.            |
 | `admin`       | Manage teachers, students, groups, schedules and payments.               |
@@ -87,6 +143,10 @@ All roles log in with a username and password created by an admin.
 | `/admin`       | admin, super_admin       |
 | `/teacher`     | teacher                  |
 | `/student`     | student                  |
+| `/admin/payments` | admin, super_admin    |
+| `/super-admin/reports` | super_admin      |
+| `/notifications` | super_admin, student   |
+| `/profile`     | everyone signed in       |
 | `/dashboard`, `/` | redirects to the user's own page |
 
 `src/proxy.js` sends visitors without a session cookie to `/login`.
@@ -272,6 +332,9 @@ src/instrumentation.js  initializes the database on server start
 src/i18n/             translations (uz, en, ru) and getT()
 src/lib/users.js, groups.js  queries for the management pages
 src/lib/teacher.js    teacher access check and queries
+src/lib/student.js    student dashboard queries
+src/lib/payments.js, reports.js, notifications.js  payments, monthly report, notices
+src/app/manifest.js, public/sw.js  installable app (PWA)
 src/lib/dates.js      today / current month in the app time zone
 src/lib/validation.js form checks (returns i18n error keys)
 src/components/       shared UI (ActionForm, Field, Card, ...)

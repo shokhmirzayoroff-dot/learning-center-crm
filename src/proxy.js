@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 // Fast first check: no session cookie -> go to /login.
 // The real check (valid session, active user, role) happens in each page
 // with requireUser(), because a cookie can be expired or fake.
-const PROTECTED = ["/super-admin", "/admin", "/teacher", "/student", "/dashboard", "/profile", "/avatar"];
+const PROTECTED = ["/super-admin", "/admin", "/teacher", "/student", "/dashboard", "/profile", "/avatar", "/notifications"];
 
 export function proxy(request) {
   const { pathname } = request.nextUrl;

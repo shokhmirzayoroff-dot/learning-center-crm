@@ -48,14 +48,8 @@ const uz = {
     studentsCount: "{count} ta o'quvchi",
     noTeacherGroups: "Hozircha sizga guruh biriktirilmagan.",
     noStudentGroups: "Siz hali hech qaysi guruhda emassiz.",
-    payment: {
-      paid: "to'langan",
-      debt: "qarz",
-      none: "ma'lumot yo'q",
-    },
     soonSuperAdmin: "Adminlar, o'qituvchilar va o'quvchilarni \"Foydalanuvchilar\" sahifasida boshqaring.",
     soonAdmin: "To'lovlarni \"To'lovlar\" sahifasida belgilang.",
-    soonStudent: "Dars jadvali, davomat, uy vazifalari va baholar keyingi bosqichlarda qo'shiladi.",
   },
   common: {
     save: "Saqlash",
@@ -198,6 +192,13 @@ const uz = {
     },
   },
   profile: {
+    install: {
+      title: "Ilovani o'rnatish",
+      button: "Ilovani o'rnatish",
+      installed: "Ilova bu qurilmaga o'rnatilgan.",
+      ios: "iPhone/iPad'da: “Ulashish” tugmasini bosing, keyin “Bosh ekranga qo'shish”.",
+      other: "Brauzer menyusidan “Ilovani o'rnatish” yoki “Bosh ekranga qo'shish”ni tanlang.",
+    },
     title: "Mening profilim",
     photo: "Rasm",
     uploadPhoto: "Rasm yuklash",
@@ -284,6 +285,23 @@ const uz = {
     open: "Ochish",
     kinds: { monthly_report: "{month} oyi uchun oylik hisobot tayyor",
       payment_received: "To'lov qabul qilindi: {group}, {month} uchun {amount} so'm ({method}). Rahmat!" },
+  },
+  student: {
+    groups: "Mening guruhlarim",
+    attendanceRate: "Davomat",
+    averageGrade: "O'rtacha baho",
+    toPay: "To'lash kerak ({month})",
+    fee: "oyiga {amount} so'm",
+    schedule: "Haftalik dars jadvali",
+    noSchedule: "Dars vaqtlari hali belgilanmagan.",
+    attendance: "Davomat",
+    noAttendance: "Hali darslar belgilanmagan.",
+    homeworks: "Uy vazifalari",
+    score: "Baho: {score}",
+    notGraded: "Baholanmagan",
+    grades: "Baholar",
+    payments: "To'lovlar tarixi",
+    noPayments: "Hali to'lov yozuvlari yo'q.",
   },
 };
 

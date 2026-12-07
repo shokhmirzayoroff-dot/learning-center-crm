@@ -48,14 +48,8 @@ const en = {
     studentsCount: "{count} students",
     noTeacherGroups: "No groups assigned yet.",
     noStudentGroups: "You are not in any group yet.",
-    payment: {
-      paid: "paid",
-      debt: "debt",
-      none: "no record",
-    },
     soonSuperAdmin: "Manage admins, teachers and students on the Users page.",
     soonAdmin: "Mark payments on the Payments page.",
-    soonStudent: "Schedule, attendance, homework and grades are coming in later phases.",
   },
   common: {
     save: "Save",
@@ -198,6 +192,13 @@ const en = {
     },
   },
   profile: {
+    install: {
+      title: "Install the app",
+      button: "Install app",
+      installed: "The app is installed on this device.",
+      ios: "On iPhone/iPad: tap Share, then “Add to Home Screen”.",
+      other: "Use your browser menu: “Install app” or “Add to Home screen”.",
+    },
     title: "My profile",
     photo: "Photo",
     uploadPhoto: "Upload photo",
@@ -284,6 +285,23 @@ const en = {
     open: "Open",
     kinds: { monthly_report: "Monthly report for {month} is ready",
       payment_received: "Payment received: {amount} UZS for {group}, {month} ({method}). Thank you!" },
+  },
+  student: {
+    groups: "My groups",
+    attendanceRate: "Attendance",
+    averageGrade: "Average grade",
+    toPay: "To pay ({month})",
+    fee: "{amount} UZS / month",
+    schedule: "Weekly schedule",
+    noSchedule: "No lesson times yet.",
+    attendance: "Attendance",
+    noAttendance: "No lessons marked yet.",
+    homeworks: "Homeworks",
+    score: "Grade: {score}",
+    notGraded: "Not graded",
+    grades: "Grades",
+    payments: "Payment history",
+    noPayments: "No payment records yet.",
   },
 };
 

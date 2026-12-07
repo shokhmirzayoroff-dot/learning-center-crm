@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { getUser } from "@/lib/users";
 import ActionForm from "@/components/action-form";
+import InstallApp from "@/components/install-app";
 import PhotoForm from "@/components/photo-form";
 import ProfileFields from "@/components/profile-fields";
 import { Card, Field, PageHeader, inputClass } from "@/components/ui";
@@ -66,6 +67,17 @@ export default async function ProfilePage() {
             </Field>
           </div>
         </ActionForm>
+      </Card>
+
+      <Card title={t("profile.install.title")} tone="secondary">
+        <InstallApp
+          labels={{
+            button: t("profile.install.button"),
+            installed: t("profile.install.installed"),
+            ios: t("profile.install.ios"),
+            other: t("profile.install.other"),
+          }}
+        />
       </Card>
     </div>
   );
