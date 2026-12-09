@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { getT } from "@/i18n";
-import { addStudent, isActiveUser, removeStudent } from "@/lib/groups";
+import { addStudent, isActiveUser, isGroupFull, removeStudent } from "@/lib/groups";
 import {
   attendanceSheet,
   getHomework,
@@ -29,6 +29,7 @@ export async function addGroupStudent(formData) {
   const { group } = await load(formData);
   const studentId = toId(formData.get("student_id"));
   if (!studentId || !isActiveUser(studentId, "student")) return { error: t("groups.errors.student") };
+  if (isGroupFull(group.id)) return { error: t("groups.errors.full", { capacity: group.capacity }) };
   addStudent(group.id, studentId);
   revalidatePath(base(group), "layout");
 }

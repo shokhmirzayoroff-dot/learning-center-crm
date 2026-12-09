@@ -61,12 +61,22 @@ export function readGroupForm(formData) {
     name: text(formData, "name"),
     monthly_fee: Number(fee),
     teacher_id: text(formData, "teacher_id") ? Number(text(formData, "teacher_id")) : null,
+    room: text(formData, "room") || null,
+    capacity: text(formData, "capacity") ? Number(text(formData, "capacity")) : null,
+    start_date: text(formData, "start_date") || null,
+    end_date: text(formData, "end_date") || null,
   };
 
   if (!values.name || values.name.length > 100) return { errorKey: "groups.errors.name" };
   if (fee === "" || !Number.isInteger(values.monthly_fee) || values.monthly_fee < 0) {
     return { errorKey: "groups.errors.fee" };
   }
+  if (values.room && values.room.length > 50) return { errorKey: "groups.errors.room" };
+  if (values.capacity !== null && (!Number.isInteger(values.capacity) || values.capacity < 1 || values.capacity > 500)) {
+    return { errorKey: "groups.errors.capacity" };
+  }
+  for (const d of [values.start_date, values.end_date]) if (d && !isValidDate(d)) return { errorKey: "teacher.errors.date" };
+  if (values.start_date && values.end_date && values.end_date < values.start_date) return { errorKey: "groups.errors.dates" };
   return { values };
 }
 

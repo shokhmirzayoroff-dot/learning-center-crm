@@ -161,6 +161,8 @@ db.transaction(() => {
     const [days, start, end] = SLOTS[(i * 5) % SLOTS.length];
     const id = Number(insertGroup.run(name, teachers[i % teachers.length], fee, createdAt).lastInsertRowid);
     for (const day of days) insertSlot.run(id, day, start, end);
+    db.prepare("UPDATE groups SET room = ?, capacity = ?, start_date = ? WHERE id = ?")
+      .run(String(101 + i), 25, createdAt.slice(0, 10), id); // one room per group: no clashes
     groups.push({ id, fee, days, homeworks, members: [] });
   }
 

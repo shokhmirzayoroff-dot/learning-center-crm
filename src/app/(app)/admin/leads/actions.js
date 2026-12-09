@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
-import { getGroup } from "@/lib/groups";
+import { getGroup, isGroupFull } from "@/lib/groups";
 import { convertLead, createLead, getLead, updateLead } from "@/lib/leads";
 import { readConvertForm, readLeadForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
@@ -53,6 +53,7 @@ export async function convertLeadAction(formData) {
   try {
     // No group picked here: use the group saved on the lead (trial group), if any.
     const groupId = validGroup(values.group_id ?? lead.group_id);
+    if (groupId && isGroupFull(groupId)) return { error: t("groups.errors.full", { capacity: getGroup(groupId).capacity }) };
     studentId = convertLead(lead, { username: values.username, password: values.password, groupId });
   } catch (e) {
     if (e?.code === "SQLITE_CONSTRAINT_UNIQUE") return { error: t("users.errors.usernameTaken") };

@@ -329,6 +329,23 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Group details, transfers and timetable
+
+- Group form: **room**, **max students** (capacity), **course start / end**
+  dates. A full group refuses new students (admin, teacher, lead conversion);
+  the list shows "12 / 25", "Full" and "Finished" badges.
+- **Move** a student to another group from the group page (logged as
+  `transfer_out` / `transfer_in`, so reports don't count it as leaving or
+  joining; the discount does not move). Payments already made stay with the
+  old group.
+- Adding a lesson time when the group's teacher or room is already busy at an
+  overlapping time shows the clash and needs "Add even if busy" ticked; each
+  lesson in the schedule card lists its clashes.
+- **Timetable** (`/admin/schedule`, button on the Groups page): every lesson of
+  the week by day, filter by teacher or room, clashes in red, today
+  highlighted. Groups whose end date has passed are left out.
+- Migration 013; code in `src/lib/groups.js`.
+
 ## Discounts, receipts and refunds
 
 - **Discount**: on a group's page each student has a "Discount" field (UZS off
