@@ -132,7 +132,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
+    for (const table of ["leads", "announcements", "notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -270,7 +270,36 @@ db.transaction(() => {
     insertNotice.run(studentId, "payment_received", `${p.group}:${p.month}`, data, at, chance(0.6) ? at : null);
   }
 
-  for (const table of ["users", "groups", "group_students", "payments", "attendance", "homeworks", "grades", "notifications"]) {
+  // Leads: people who asked about courses in the last weeks, at every stage.
+  const admin = db.prepare("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").pluck().get();
+  const COURSES = ["Ingliz tili", "IELTS", "Matematika", "Rus tili", "Dasturlash", "Arab tili"];
+  const LEAD_SOURCES = ["instagram", "telegram", "friend", "banner", "walk_in", "call", "other"];
+  const insertLead = db.prepare(
+    `INSERT INTO leads (full_name, phone, course, source, status, trial_date, group_id, note, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (let i = 0; i < 36; i++) {
+    const created = addDays(now, -between(0, 40));
+    const status = pick(["new", "new", "new", "contacted", "contacted", "trial", "trial", "lost"]);
+    const trial = status === "trial" ? addDays(now, between(-3, 7)) : null;
+    insertLead.run(
+      person(), phone(), pick(COURSES), pick(LEAD_SOURCES), status, trial,
+      status === "trial" ? pick(groups).id : null, chance(0.3) ? "Kechqurun qulay" : null, admin,
+      `${created} 10:00:00`, `${addDays(created, between(0, 3)) > now ? now : addDays(created, between(0, 3))} 12:00:00`,
+    );
+  }
+
+  // One announcement for everybody.
+  const everyone = db.prepare("SELECT id FROM users WHERE role = 'student' AND is_active = 1").pluck().all();
+  const text = "Hurmatli o'quvchilar! Shanba kuni markazda ochiq dars bo'ladi, ota-onalaringizni ham taklif qilamiz.";
+  const annId = db
+    .prepare("INSERT INTO announcements (author_id, text, recipients, created_at) VALUES (?, ?, ?, ?)")
+    .run(admin, text, everyone.length, `${addDays(now, -2)} 08:00:00`).lastInsertRowid;
+  for (const id of everyone) {
+    insertNotice.run(id, "announcement", String(annId), JSON.stringify({ text, group: null }), `${addDays(now, -2)} 08:00:00`, chance(0.5) ? `${addDays(now, -1)} 09:00:00` : null);
+  }
+
+  for (const table of ["users", "groups", "group_students", "payments", "attendance", "homeworks", "grades", "notifications", "leads"]) {
     stats[table] = db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get();
   }
 })();

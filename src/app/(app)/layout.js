@@ -106,6 +106,8 @@ export default async function AppLayout({ children }) {
                   { href: "/admin/users", label: t("nav.users") },
                   { href: "/admin/groups", label: t("nav.groups") },
                   { href: "/admin/payments", label: t("nav.payments") },
+                  { href: "/admin/leads", label: t("leads.title") },
+                  { href: "/admin/announcements", label: t("announcements.title") },
                   ...(isSuper ? [{ href: "/super-admin/reports", label: t("nav.reports") }] : []),
                 ]
               : []),

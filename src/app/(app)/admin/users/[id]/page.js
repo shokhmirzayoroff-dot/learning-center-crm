@@ -7,6 +7,7 @@ import { toId } from "@/lib/format";
 import ActionForm from "@/components/action-form";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import PhotoForm from "@/components/photo-form";
+import StudentCard from "@/components/student-card";
 import UserFields from "../user-fields";
 import { removeUserPhoto, setUserActive, updateUser, uploadUserPhoto } from "../actions";
 
@@ -24,12 +25,14 @@ export default async function EditUserPage({ params, searchParams }) {
   const justCreated = (await searchParams).created === "1";
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className={`space-y-4 ${user.role === "student" ? "max-w-4xl" : "max-w-2xl"}`}>
       <PageHeader title={user.full_name} back={{ href: "/admin/users", label: t("users.title") }} />
 
       {justCreated && (
         <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{t("users.created")}</p>
       )}
+
+      {user.role === "student" && <StudentCard t={t} user={user} />}
 
       <Card title={t("profile.photo")} tone="secondary">
         <PhotoForm t={t} user={user} upload={uploadUserPhoto} remove={removeUserPhoto} hidden={<input type="hidden" name="id" value={user.id} />} />

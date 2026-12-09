@@ -329,6 +329,40 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Leads (new clients)
+
+Admin → **Leads** (`/admin/leads`, also a quick action on the home screen):
+people who called or came in, before they become students.
+
+- Status: new → contacted → trial lesson → became a student, or not interested.
+  Tabs with counts, search by name / phone / course, tap the phone icon to call.
+- Each lead: course they want, where they heard about the center, trial
+  lesson date and group, note.
+- **Create student** on the lead page makes a student account with the lead's
+  name and phone (admin picks login and password), adds them to the chosen
+  group (or the lead's trial group) and marks the lead "became a student".
+- Code: `src/lib/leads.js`, `src/app/(app)/admin/leads/`. Table `leads`
+  (migration 010).
+
+## Student card
+
+The admin's page for a student (`/admin/users/[id]`) starts with a card:
+number of groups, attendance %, average grade, money owed this month, phone
+numbers (student, father, mother; tap to call), groups with this month's
+payment, last payments, last lessons and last grades
+(`src/components/student-card.js`).
+
+## Announcements and absence notices
+
+- Admin → **Announcements** (`/admin/announcements`): a message to all active
+  students or to one group. Each student gets it in notifications and as a
+  phone push message. The page lists what was sent (to whom, how many, when).
+  Table `announcements` (migration 010), code `src/lib/announcements.js`.
+- When a teacher marks a student **absent** for today or yesterday, the
+  student gets a notice "You missed the lesson" (and a push message). If the
+  mark is changed to present or late, the notice is removed. Older dates do not
+  send notices (the teacher is only filling in the register).
+
 ## Backups
 
 - Every day the server saves a full copy of the database by itself (SQLite

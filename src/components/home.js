@@ -63,9 +63,9 @@ export function SectionTitle({ title, href, moreLabel, id }) {
 }
 
 // Quick-action tiles: a scrolling row on phones, a grid on wide screens.
-export function QuickActions({ items }) {
+export function QuickActions({ items, cols = "sm:grid-cols-5" }) {
   return (
-    <nav className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
+    <nav className={`-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:overflow-visible sm:px-0 ${cols}`}>
       {items.map((item) => (
         <Link
           key={item.href + item.label}

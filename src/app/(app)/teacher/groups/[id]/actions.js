@@ -13,7 +13,8 @@ import {
   saveAttendance,
   saveGrade,
 } from "@/lib/teacher";
-import { isValidDate } from "@/lib/dates";
+import { isValidDate, today, yesterday } from "@/lib/dates";
+import { notify } from "@/lib/notifications";
 import { readGradeForm, readHomeworkForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
 
@@ -56,8 +57,22 @@ export async function saveGroupAttendance(formData) {
   if (marks.some((m) => !STATUSES.includes(m.status))) return { error: t("teacher.errors.status") };
 
   saveAttendance(group.id, date, marks);
+  notifyAbsences(group, date, marks);
   revalidatePath(`${base(group)}/attendance`);
   return { message: t("teacher.attendance.saved", { date }) };
+}
+
+// A student marked absent today or yesterday gets a notice (and a push message).
+// Older dates are being filled in later, so nobody is told about them.
+// If the mark is changed to present or late, the notice is removed.
+function notifyAbsences(group, date, marks) {
+  if (date !== today() && date !== yesterday()) return;
+  const ref = `${group.id}:${date}`;
+  const drop = getDb().prepare("DELETE FROM notifications WHERE user_id = ? AND kind = 'absent' AND ref = ?");
+  for (const m of marks) {
+    if (m.status === "absent") notify(m.studentId, "absent", ref, { data: { group: group.name, date } });
+    else drop.run(m.studentId, ref);
+  }
 }
 
 // ---- Homeworks ----

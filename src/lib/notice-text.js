@@ -4,6 +4,7 @@ import { formatMoney } from "./format.js";
 
 // Where a notice leads when opened.
 export function noticeLink(notice) {
+  if (notice.kind === "absent") return "/student/attendance";
   if (notice.kind === "monthly_report") return `/super-admin/reports?month=${notice.ref}`;
   if (["payment_received", "payment_partial", "payment_reminder"].includes(notice.kind)) return "/student/payments";
   return "/notifications";
@@ -13,7 +14,10 @@ export function noticeLink(notice) {
 // A reminder reads differently once the payment window is over.
 export function noticeText(t, notice) {
   const d = notice.data ?? {};
-  const key = notice.kind === "payment_reminder" && d.overdue ? "payment_overdue" : notice.kind;
+  const key =
+    notice.kind === "payment_reminder" && d.overdue ? "payment_overdue"
+    : notice.kind === "announcement" && d.group ? "announcement_group"
+    : notice.kind;
   return t(`notifications.kinds.${key}`, {
     month: d.month ?? notice.ref,
     group: d.group,
@@ -21,5 +25,7 @@ export function noticeText(t, notice) {
     remaining: d.remaining != null && formatMoney(d.remaining),
     method: d.method && t(`payments.methods.${d.method}`),
     due: d.due,
+    text: d.text,
+    date: d.date,
   });
 }
