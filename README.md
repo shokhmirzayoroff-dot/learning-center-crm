@@ -465,6 +465,26 @@ numbers (student, father, mother; tap to call), groups with this month's
 payment, last payments, last lessons and last grades
 (`src/components/student-card.js`).
 
+## Banners, events and free lessons
+
+- **Banners** (`/admin/promos`, Admin → Promos): a sliding row at the top of the
+  student home (and the parent home). Types: *LC news* (ad), *New group* (shows
+  the group's teacher, days, start date and fee, with an **I'm interested**
+  button that creates a lead, source "app") and *Special offer*. Each banner has
+  a colour theme, a decoration icon or an optional picture (JPG/PNG/WEBP, 2 MB,
+  stored in `UPLOADS_DIR/promos`, served by `/promo-image/<file>`), an optional
+  button link (an app path or `https://`), show-from/until dates and an order.
+- **Events and free lessons** (`/admin/events`): shown as cards under
+  "Events and free lessons" on the home screen, with date, time, place and seats.
+  Students tap **I'm going** (tap again to cancel); staff see the list of who
+  signed up on the event page. Events marked "Show on the website" also appear on
+  the public site, where a visitor signs up with name and phone and becomes a
+  lead (a free lesson books a trial).
+- Code: `src/lib/promos.js`, `src/components/promo-banner.js`,
+  `promo-carousel.js` (auto-slides every 6 s, pauses on touch, off with reduced
+  motion), `events-row.js`, `home-promos.js`. Tables: migration
+  `018_promos_events.sql`.
+
 ## Announcements and absence notices
 
 - Admin → **Announcements** (`/admin/announcements`): a message to all active

@@ -133,7 +133,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["audit_log", "reward_requests", "rewards", "point_bonuses", "refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
+    for (const table of ["event_signups", "events", "promo_interests", "promos", "audit_log", "reward_requests", "rewards", "point_bonuses", "refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -399,7 +399,34 @@ db.transaction(() => {
     insertNotice.run(id, "announcement", String(annId), JSON.stringify({ text, group: null }), `${addDays(now, -2)} 08:00:00`, chance(0.5) ? `${addDays(now, -1)} 09:00:00` : null);
   }
 
-  for (const table of ["users", "groups", "group_students", "payments", "attendance", "homeworks", "grades", "notifications", "leads"]) {
+  // Home banners and events / free lessons.
+  const newGroup = db
+    .prepare("SELECT id FROM groups WHERE name LIKE 'IELTS%' ORDER BY id DESC LIMIT 1")
+    .pluck().get();
+  db.prepare("UPDATE groups SET start_date = ? WHERE id = ?").run(addDays(now, 10), newGroup);
+  const insertPromo = db.prepare(
+    `INSERT INTO promos (kind, title, subtitle, theme, art, group_id, link_url, link_label, sort, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  insertPromo.run("new_group", "Yangi IELTS guruhi ochildi!", "4 oyda 7.0 ga tayyorlanamiz. Joylar soni cheklangan.", "indigo", "rocket", newGroup, null, null, 1, admin);
+  insertPromo.run("offer", "Do'stingizni olib keling", "U yozilsa, ikkalangizga ham 200 ball sovg'a!", "amber", "gift", null, "/student/rewards", "Sovg'alar", 2, admin);
+  insertPromo.run("ad", "LC — bilim sari birinchi qadam", "10 dan ortiq yo'nalish, tajribali ustozlar, qulay jadval.", "teal", "spark", null, null, null, 3, admin);
+  insertPromo.run("offer", "Yozgi intensiv kurslar", "Iyun–avgust: kuniga 3 soat, 2 oyda bir daraja yuqoriga.", "violet", "trophy", null, null, null, 4, admin);
+
+  const insertCenterEvent = db.prepare(
+    "INSERT INTO events (kind, title, description, starts_at, place, capacity, is_public, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  );
+  const eventIds = [
+    insertCenterEvent.run("free_lesson", "Ingliz tili: bepul ochiq dars", "Darajangizni bilib oling va ustoz bilan tanishing. Do'stlaringizni ham olib keling!", `${addDays(now, 2)} 16:00`, "3-xona", 20, 1, admin).lastInsertRowid,
+    insertCenterEvent.run("event", "Matematika olimpiadasi", "Markaz o'quvchilari uchun. G'oliblarga 500 ball va sertifikat.", `${addDays(now, 5)} 10:00`, "Katta zal", 60, 0, admin).lastInsertRowid,
+    insertCenterEvent.run("free_lesson", "Python: dasturlashga birinchi qadam", "Noutbuk shart emas, kompyuterlar markazda bor.", `${addDays(now, 7)} 15:00`, "Kompyuter xonasi", 12, 1, admin).lastInsertRowid,
+    insertCenterEvent.run("event", "Ochiq eshiklar kuni", "Ota-onalar uchun: markaz bilan tanishuv, ustozlar bilan suhbat, choy.", `${addDays(now, 12)} 11:00`, "Markaz foyesi", null, 1, admin).lastInsertRowid,
+  ];
+  const goers = db.prepare("SELECT id, full_name, phone FROM users WHERE role = 'student' AND is_active = 1 ORDER BY id LIMIT 30 OFFSET 40").all();
+  const insertSignup = db.prepare("INSERT INTO event_signups (event_id, user_id, full_name, phone, created_at) VALUES (?, ?, ?, ?, ?)");
+  goers.forEach((g, i) => insertSignup.run(eventIds[i % 3], g.id, g.full_name, g.phone, `${addDays(now, -1)} 1${i % 10}:00:00`));
+
+  for (const table of ["users", "groups", "group_students", "payments", "attendance", "homeworks", "grades", "notifications", "leads", "promos", "events"]) {
     stats[table] = db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get();
   }
 })();

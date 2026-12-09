@@ -102,11 +102,12 @@ export default async function StaffHome({ month, basePath, isSuper }) {
       </HeroCard>
 
       <QuickActions
-        cols="sm:grid-cols-7"
+        cols="sm:grid-cols-4 lg:grid-cols-8"
         items={[
           { href: "/admin/users/new", label: t("users.new"), icon: "userPlus", tone: "primary" },
           { href: "/admin/leads", label: t("leads.title"), icon: "target", tone: "secondary" },
           { href: "/admin/announcements", label: t("announcements.title"), icon: "megaphone", tone: "accent" },
+          { href: "/admin/promos", label: t("promos.navShort"), icon: "spark", tone: "primary" },
           { href: `/admin/payments?month=${month}`, label: t("nav.payments"), icon: "wallet", tone: "success" },
           { href: `/admin/payments?month=${month}&status=debt`, label: t("home.debtors"), icon: "alert", tone: "danger" },
           { href: "/admin/rewards", label: t("rewards.short"), icon: "gift", tone: "secondary" },

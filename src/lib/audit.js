@@ -8,7 +8,7 @@ export const AUDIT_GROUPS = {
   groups: ["group_create", "group_update", "schedule_add", "schedule_remove", "student_add", "student_remove", "student_transfer", "discount_set"],
   payments: ["payment_save", "refund_add", "claim_confirm", "claim_reject"],
   teaching: ["attendance_save", "homework_create", "homework_update", "homework_delete", "grade_save", "grade_delete", "bonus_add"],
-  other: ["lead_create", "lead_update", "lead_convert", "announcement_send", "reward_create", "reward_update", "reward_give", "reward_reject", "backup_create"],
+  other: ["lead_create", "lead_update", "lead_convert", "announcement_send", "reward_create", "reward_update", "reward_give", "reward_reject", "backup_create", "promo_create", "promo_update", "promo_delete", "event_create", "event_update", "event_delete"],
 };
 export const AUDIT_ACTIONS = Object.values(AUDIT_GROUPS).flat();
 

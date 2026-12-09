@@ -11,6 +11,7 @@ import { vapidKeys } from "@/lib/push";
 import { pushLabels } from "@/lib/push-labels";
 import { dueDate, isBeforeDue } from "@/lib/payments";
 import DueBadge from "@/components/due-badge";
+import { HomeEvents, HomePromos } from "@/components/home-promos";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -76,6 +77,7 @@ export default async function StudentPage() {
 
   return (
     <div className="space-y-7">
+      <HomePromos user={user} t={t} />
       <HeroCard>
         <div className="text-sm text-white/75">{t("home.thisMonth", { month })}</div>
         {groups.length > 0 && toPay === 0 ? (
@@ -199,6 +201,8 @@ export default async function StudentPage() {
           </CardRow>
         )}
       </section>
+
+      <HomeEvents user={user} t={t} />
 
       <section className="space-y-3">
         <SectionTitle title={t("home.history")} />
