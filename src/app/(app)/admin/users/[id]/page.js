@@ -10,6 +10,7 @@ import ActionForm from "@/components/action-form";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import PhotoForm from "@/components/photo-form";
 import StudentCard from "@/components/student-card";
+import ParentCard from "@/components/parent-card";
 import UserFields from "../user-fields";
 import { removeUserPhoto, setUserActive, updateUser, uploadUserPhoto } from "../actions";
 
@@ -43,6 +44,7 @@ export default async function EditUserPage({ params, searchParams }) {
         </p>
       )}
       {user.role === "student" && <StudentCard t={t} user={user} />}
+      {(user.role === "student" || user.role === "parent") && <ParentCard t={t} user={user} />}
 
       <Card title={t("profile.photo")} tone="secondary">
         <PhotoForm t={t} user={user} upload={uploadUserPhoto} remove={removeUserPhoto} hidden={<input type="hidden" name="id" value={user.id} />} />

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parentNoticeRef } from "@/lib/parents";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { getT } from "@/i18n";
@@ -82,10 +83,11 @@ export async function saveGroupAttendance(formData) {
 function notifyAbsences(group, date, marks) {
   if (date !== today() && date !== yesterday()) return;
   const ref = `${group.id}:${date}`;
-  const drop = getDb().prepare("DELETE FROM notifications WHERE user_id = ? AND kind = 'absent' AND ref = ?");
+  // Removes the student's notice and their parents' copies.
+  const drop = getDb().prepare("DELETE FROM notifications WHERE kind = 'absent' AND ((user_id = ? AND ref = ?) OR ref = ?)");
   for (const m of marks) {
     if (m.status === "absent") notify(m.studentId, "absent", ref, { data: { group: group.name, date } });
-    else drop.run(m.studentId, ref);
+    else drop.run(m.studentId, ref, parentNoticeRef(ref, m.studentId));
   }
 }
 
@@ -150,7 +152,7 @@ export async function deleteHomework(formData) {
     const db = getDb();
     // grades.homework_id is ON DELETE SET NULL, so grades stay.
     db.prepare("DELETE FROM homeworks WHERE id = ?").run(homework.id);
-    db.prepare("DELETE FROM notifications WHERE kind = 'homework_new' AND ref = ?").run(String(homework.id));
+    db.prepare("DELETE FROM notifications WHERE kind = 'homework_new' AND (ref = ? OR ref LIKE ?)").run(String(homework.id), `${homework.id}@%`);
     removeHomeworkFile(homework.file_path);
     await audit("homework_delete", { type: "group", id: group.id }, { title: homework.title });
   }

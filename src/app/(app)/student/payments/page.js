@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { currentMonth, localDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
@@ -23,14 +23,14 @@ export async function generateMetadata() {
 
 // This month per group (paid / partly paid / pending until the due date / debt), then the history.
 export default async function StudentPaymentsPage({ searchParams }) {
-  const user = await requireUser(["student"]);
+  const { student, isParent } = await requireStudentView();
   const t = await getT();
   const month = currentMonth();
-  const { groups } = studentGroups(user.id, month);
+  const { groups } = studentGroups(student.id, month);
   const unpaid = isBeforeDue(month) ? "pending" : "debt";
-  const paging = paginate(studentPayments(user.id), (await searchParams).page);
+  const paging = paginate(studentPayments(student.id), (await searchParams).page);
   const money = (amount) => t("home.money", { amount: formatMoney(amount) });
-  const claims = studentClaims(user.id, 10);
+  const claims = studentClaims(student.id, 10);
   const firstOwed = groups.find((g) => g.owed > 0);
 
   return (
@@ -72,6 +72,7 @@ export default async function StudentPaymentsPage({ searchParams }) {
           <div className="rounded-2xl bg-gradient-to-br from-primary-soft via-surface to-secondary-soft p-4 ring-1 ring-line">
             <p className="mb-3 text-sm text-muted">{t("claims.intro")}</p>
             <ActionForm action={sendClaimAction} submitLabel={t("claims.send")} pendingLabel={t("claims.sending")} resetOnSuccess>
+              {isParent && <input type="hidden" name="student_id" value={student.id} />}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t("payments.group")} htmlFor="claim_group">
                   <select id="claim_group" name="group_id" defaultValue={(firstOwed ?? groups[0]).id} className={inputClass}>

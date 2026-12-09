@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { currentMonth, todayWeekday } from "@/lib/dates";
 import { studentGroups } from "@/lib/student";
@@ -11,9 +11,9 @@ export async function generateMetadata() {
 
 // The week's lessons, day by day; today is highlighted.
 export default async function StudentSchedulePage() {
-  const user = await requireUser(["student"]);
+  const { student } = await requireStudentView();
   const t = await getT();
-  const { groups, schedule } = studentGroups(user.id, currentMonth());
+  const { groups, schedule } = studentGroups(student.id, currentMonth());
   const weekday = todayWeekday();
   const teacherOf = new Map(groups.map((g) => [g.id, g.teacher]));
   const days = [1, 2, 3, 4, 5, 6, 7]

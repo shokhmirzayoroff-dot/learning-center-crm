@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { currentMonth, pickMonth } from "@/lib/dates";
 import { rating } from "@/lib/points";
@@ -18,15 +18,15 @@ const CENTER_TOP = 20;
 
 // Points earned this month: in each of my groups, and the center's top 20.
 export default async function StudentRatingPage({ searchParams }) {
-  const user = await requireUser(["student"]);
+  const { student } = await requireStudentView();
   const t = await getT();
   const params = await searchParams;
   const month = pickMonth(params.month);
-  const { groups } = studentGroups(user.id, currentMonth());
+  const { groups } = studentGroups(student.id, currentMonth());
   const groupId = toId(params.group);
   const group = groups.find((g) => g.id === groupId) ?? (params.group === "center" ? null : groups[0]);
   const all = group ? rating(month, group.id) : rating(month);
-  const mine = all.find((r) => r.id === user.id);
+  const mine = all.find((r) => r.id === student.id);
   const rows = group ? all : all.slice(0, CENTER_TOP);
   const pointsLabel = (count) => t("rewards.pointsValue", { count });
   const tab = (key, label, active) => (
@@ -53,7 +53,7 @@ export default async function StudentRatingPage({ searchParams }) {
           {t("rating.myPlace", { place: mine.place, count: all.length, points: mine.points })}
         </p>
       )}
-      {rows.length === 0 ? <Empty>{t("rating.empty")}</Empty> : <RatingList rows={rows} meId={user.id} pointsLabel={pointsLabel} />}
+      {rows.length === 0 ? <Empty>{t("rating.empty")}</Empty> : <RatingList rows={rows} meId={student.id} pointsLabel={pointsLabel} />}
       <p className="text-xs text-muted">{t("rating.hint")}</p>
     </StudentSubPage>
   );

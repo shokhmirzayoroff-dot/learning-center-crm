@@ -1,3 +1,4 @@
+import { isSelfOrParent } from "@/lib/parents";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
@@ -15,7 +16,7 @@ export async function generateMetadata() {
 }
 
 // Printable course certificate (landscape A4; print or "Save as PDF").
-// Staff and the group's teacher can open it any time; the student once graduated.
+// Staff and the group's teacher can open it any time; the student (and parents) once graduated.
 export default async function CertificatePage({ params }) {
   const user = await requireUser();
   const t = await getT();
@@ -25,7 +26,7 @@ export default async function CertificatePage({ params }) {
   const allowed =
     STAFF_ROLES.includes(user.role) ||
     (user.role === "teacher" && getGroup(c.group_id)?.teacher_id === user.id) ||
-    (user.role === "student" && user.id === c.student_id && c.graduated);
+    (isSelfOrParent(user, c.student_id) && c.graduated);
   if (!allowed) notFound();
 
   const number = `${String(c.group_id).padStart(3, "0")}-${String(c.student_id).padStart(5, "0")}`;

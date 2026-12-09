@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { graduatedGroups, listRewards, POINT_RULES, studentPoints, studentRewardRequests } from "@/lib/points";
 import ActionForm from "@/components/action-form";
@@ -15,12 +15,12 @@ export async function generateMetadata() {
 
 // Points balance, how they are earned, the reward shop, my requests and certificates.
 export default async function StudentRewardsPage({ searchParams }) {
-  const user = await requireUser(["student"]);
+  const { student, isParent } = await requireStudentView();
   const t = await getT();
-  const pts = studentPoints(user.id);
+  const pts = studentPoints(student.id);
   const rewards = listRewards({ activeOnly: true });
-  const requests = studentRewardRequests(user.id);
-  const certificates = graduatedGroups(user.id);
+  const requests = studentRewardRequests(student.id);
+  const certificates = graduatedGroups(student.id);
   const R = POINT_RULES;
   const sent = (await searchParams).sent === "1";
 
@@ -79,7 +79,9 @@ export default async function StudentRewardsPage({ searchParams }) {
                   {r.description && <p className="mt-1 text-sm text-muted">{r.description}</p>}
                   {r.stock != null && <p className="mt-1 text-xs text-muted">{t("rewards.left", { count: r.stock })}</p>}
                   <div className="mt-3">
-                    {out || short ? (
+                    {isParent ? (
+                      <p className="text-sm text-muted">{t("parents.rewardHint")}</p>
+                    ) : out || short ? (
                       <p className="text-sm text-muted">
                         {out ? t("rewards.errors.outOfStock") : t("rewards.need", { count: r.cost - pts.balance })}
                       </p>
@@ -130,7 +132,7 @@ export default async function StudentRewardsPage({ searchParams }) {
             {certificates.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
                 <span className="min-w-0 truncate font-medium">🎓 {c.name} <span className="font-normal text-muted">· {c.date}</span></span>
-                <a href={`/print/certificate/${c.id}/${user.id}`} target="_blank" className="shrink-0 font-medium text-primary hover:underline">
+                <a href={`/print/certificate/${c.id}/${student.id}`} target="_blank" className="shrink-0 font-medium text-primary hover:underline">
                   {t("certificate.open")}
                 </a>
               </li>

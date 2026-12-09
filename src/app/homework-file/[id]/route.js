@@ -1,3 +1,4 @@
+import { isSelfOrParent } from "@/lib/parents";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { readStoredHomeworkFile } from "@/lib/homework-files";
@@ -5,7 +6,7 @@ import { STAFF_ROLES } from "@/lib/permissions";
 import { toId } from "@/lib/format";
 
 // GET /homework-file/12 -> the file attached to homework 12.
-// Only staff, the group's teacher and students of the group.
+// Only staff, the group's teacher and students of the group and their parents.
 export async function GET(request, { params }) {
   const user = await getCurrentUser();
   if (!user) return new Response(null, { status: 401 });
@@ -17,8 +18,12 @@ export async function GET(request, { params }) {
     hw &&
     (STAFF_ROLES.includes(user.role) ||
       (user.role === "teacher" && hw.teacher_id === user.id) ||
-      (user.role === "student" &&
-        db.prepare("SELECT 1 FROM group_students WHERE group_id = ? AND student_id = ?").get(hw.group_id, user.id)));
+      ((user.role === "student" || user.role === "parent") &&
+        db
+          .prepare("SELECT student_id FROM group_students WHERE group_id = ?")
+          .pluck()
+          .all(hw.group_id)
+          .some((studentId) => isSelfOrParent(user, studentId))));
   if (!allowed) return new Response(null, { status: 404 });
   const file = readStoredHomeworkFile(hw.file_path);
   if (!file) return new Response(null, { status: 404 });

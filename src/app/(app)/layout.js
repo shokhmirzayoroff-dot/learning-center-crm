@@ -62,7 +62,7 @@ export default async function AppLayout({ children }) {
           ? { href: "/super-admin/reports", label: t("nav.reports"), icon: "report" }
           : { href: "/profile", label: t("nav.profile"), icon: "user" },
       ]
-    : user.role === "student"
+    : user.role === "student" || user.role === "parent"
       ? [
           { href: home, label: t("nav.dashboard"), icon: "home", exact: true },
           { href: "/student/schedule", label: t("home.quick.schedule"), icon: "calendar" },

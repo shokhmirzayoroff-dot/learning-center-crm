@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { studentAttendance } from "@/lib/student";
 import { paginate } from "@/lib/paging";
@@ -13,9 +13,9 @@ export async function generateMetadata() {
 
 // All marked lessons, newest first, with totals.
 export default async function StudentAttendancePage({ searchParams }) {
-  const user = await requireUser(["student"]);
+  const { student } = await requireStudentView();
   const t = await getT();
-  const { recent, totals } = studentAttendance(user.id, -1);
+  const { recent, totals } = studentAttendance(student.id, -1);
   const paging = paginate(recent, (await searchParams).page);
   const lessons = recent.length;
   const came = (totals.present ?? 0) + (totals.late ?? 0);

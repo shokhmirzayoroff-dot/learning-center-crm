@@ -2,6 +2,7 @@ import "server-only";
 import { getDb } from "@/lib/db";
 import { currentMonth, shiftMonth } from "@/lib/dates";
 import { pushNotice } from "@/lib/push";
+import { activeParentIds, parentNoticeRef } from "@/lib/parents";
 
 // In-app notifications. notify() is the single place that creates them,
 // and it also sends them as push messages (src/lib/push.js).
@@ -17,6 +18,22 @@ export function notify(userId, kind, ref, { data = null, refresh = false } = {})
   const changed = getDb().prepare(sql).run(userId, kind, ref, json).changes;
   // Also to the user's phones / browsers that allowed notifications (not awaited).
   if (changed) pushNotice(userId, { kind, ref, data: data ?? {} });
+  // A student's parents get their own copy, marked with the child's name.
+  for (const copy of parentCopies(userId, kind, ref, data)) notify(copy.userId, kind, copy.ref, { data: copy.data, refresh });
+}
+
+// Copies of a student's notice for their parents ([] for anyone else).
+// The ref gets "@<studentId>" so two children's notices don't collide; an
+// announcement keeps its ref, so a parent of two students gets it once.
+function parentCopies(userId, kind, ref, data) {
+  const parents = activeParentIds(userId);
+  if (!parents.length) return [];
+  const child = kind === "announcement" ? null : getDb().prepare("SELECT full_name FROM users WHERE id = ?").pluck().get(userId);
+  return parents.map((parentId) => ({
+    userId: parentId,
+    ref: kind === "announcement" ? ref : parentNoticeRef(ref, userId),
+    data: child ? { ...(data ?? {}), child } : data,
+  }));
 }
 
 // Once a month is over, its report notice is created for the super admin.
@@ -26,7 +43,7 @@ export function ensureMonthlyReportNotice(userId) {
 }
 
 // Roles that see the notification bell.
-export const NOTIFIED_ROLES = ["super_admin", "admin", "student"];
+export const NOTIFIED_ROLES = ["super_admin", "admin", "student", "parent"];
 
 export { noticeLink } from "@/lib/notice-text";
 

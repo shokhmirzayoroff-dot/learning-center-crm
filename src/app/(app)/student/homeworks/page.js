@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { studentHomeworks } from "@/lib/student";
 import { paginate } from "@/lib/paging";
@@ -13,9 +13,9 @@ export async function generateMetadata() {
 
 // All homework of the student's groups, newest first, with the grade if given.
 export default async function StudentHomeworksPage({ searchParams }) {
-  const user = await requireUser(["student"]);
+  const { student } = await requireStudentView();
   const t = await getT();
-  const paging = paginate(studentHomeworks(user.id), (await searchParams).page, 20);
+  const paging = paginate(studentHomeworks(student.id), (await searchParams).page, 20);
 
   return (
     <StudentSubPage title={t("student.homeworks")} backLabel={t("nav.dashboard")}>

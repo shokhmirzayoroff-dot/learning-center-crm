@@ -13,8 +13,8 @@ export default function ProfileFields({ t, user, showParents, role }) {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("users.phone") + optional} htmlFor="phone">
-          {phoneInput("phone", user?.phone)}
+        <Field label={role === "parent" ? t("users.phone") : t("users.phone") + optional} hint={role === "parent" ? t("parents.phoneHint") : null} htmlFor="phone">
+          {phoneInput("phone", user?.phone, role === "parent")}
         </Field>
         <Field label={t("profile.birthDate") + optional} htmlFor="birth_date">
           <input id="birth_date" name="birth_date" type="date" defaultValue={user?.birth_date ?? ""} className={inputClass} />

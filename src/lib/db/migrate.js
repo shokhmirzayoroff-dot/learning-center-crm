@@ -29,10 +29,20 @@ export function runMigrations(db) {
     if (applied.has(file)) continue;
 
     const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8");
-    db.transaction(() => {
-      db.exec(sql);
-      db.prepare("INSERT INTO schema_migrations (name) VALUES (?)").run(file);
-    })();
+    // A file that starts with "-- foreign_keys: off" rebuilds a table: SQLite's
+    // documented way is to switch foreign keys off around the transaction and
+    // check them before committing.
+    const rebuild = sql.startsWith("-- foreign_keys: off");
+    if (rebuild) db.pragma("foreign_keys = OFF");
+    try {
+      db.transaction(() => {
+        db.exec(sql);
+        if (rebuild && db.pragma("foreign_key_check").length > 0) throw new Error(`${file}: foreign key check failed`);
+        db.prepare("INSERT INTO schema_migrations (name) VALUES (?)").run(file);
+      })();
+    } finally {
+      if (rebuild) db.pragma("foreign_keys = ON");
+    }
     newlyApplied.push(file);
   }
 

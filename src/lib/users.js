@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
+import { ensureParentAccount } from "@/lib/parents";
 
 const USER_FIELDS =
   "id, full_name, phone, username, role, is_active, created_at, photo_path, birth_date, address, father_phone, mother_phone, left_groups";
@@ -52,4 +53,6 @@ export function saveProfileDetails(userId, v) {
        WHERE id = ?`,
     )
     .run(v.phone, v.birth_date, v.address, v.father_phone, v.mother_phone, userId);
+  // A student's father gets a parent account (only once per phone number).
+  if (v.father_phone) ensureParentAccount(userId);
 }
