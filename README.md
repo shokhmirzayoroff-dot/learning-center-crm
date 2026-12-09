@@ -243,8 +243,9 @@ feed grouped by day):
 - **Teacher** (`/teacher`): today's lessons (tap to open attendance) and groups.
 
 On phones the header becomes a compact top bar (avatar + name → profile,
-bell, theme) and a floating bottom tab bar (`src/components/bottom-nav.js`);
-language and log out are on the Profile page. Wide screens keep the header menu.
+bell) and a floating bottom tab bar (`src/components/bottom-nav.js`). Wide
+screens keep the header menu. Language and light/dark mode are switched only
+on the login page and, once signed in, in Profile → Settings.
 
 ## Profile, settings and notifications
 
