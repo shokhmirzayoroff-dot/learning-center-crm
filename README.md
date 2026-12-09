@@ -247,6 +247,18 @@ bell) and a floating bottom tab bar (`src/components/bottom-nav.js`). Wide
 screens keep the header menu. Language and light/dark mode are switched only
 on the login page and, once signed in, in Profile → Settings.
 
+## Search
+
+The magnifier in the header (phones and wide screens) opens `/search`.
+Results update while typing (`src/components/search-box.js`), and each role
+only finds what it may open (`src/lib/search.js`, plain SQL `LIKE`, at least
+2 letters, 10 results per section):
+
+- **Admin / super admin:** students and staff they manage (name, username,
+  phone) and groups (name or teacher).
+- **Teacher:** own groups and the students in them.
+- **Student:** own groups and homework.
+
 ## Profile, settings and notifications
 
 - **Profile** (`/profile`) is a settings menu for every role: a card with

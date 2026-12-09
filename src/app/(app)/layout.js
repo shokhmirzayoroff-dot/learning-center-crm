@@ -41,6 +41,17 @@ export default async function AppLayout({ children }) {
     </Link>
   );
 
+  const searchButton = (
+    <Link
+      href="/search"
+      title={t("search.title")}
+      aria-label={t("search.title")}
+      className="rounded-lg border border-line-strong p-1.5 hover:bg-soft"
+    >
+      <Icon name="search" className="h-5 w-5" strokeWidth={2} />
+    </Link>
+  );
+
   const mobileLinks = isStaff
     ? [
         { href: home, label: t("nav.dashboard"), icon: "home", exact: true },
@@ -78,6 +89,7 @@ export default async function AppLayout({ children }) {
                 {user.full_name} · {t(`roles.${user.role}`)}
               </span>
             </Link>
+            {searchButton}
             {bell}
             <form action={logout}>
               <button type="submit" className="rounded-lg border border-line-strong px-3 py-1.5 hover:bg-soft">
@@ -102,7 +114,7 @@ export default async function AppLayout({ children }) {
         />
       </header>
 
-      {/* Phones: who is signed in (opens the profile) + bell */}
+      {/* Phones: who is signed in (opens the profile) + search + bell */}
       <header className="sticky top-0 z-30 bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <Link href="/profile" className="flex min-w-0 items-center gap-2.5">
@@ -114,6 +126,7 @@ export default async function AppLayout({ children }) {
             <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-muted" />
           </Link>
           <div className="flex shrink-0 items-center gap-2">
+            {searchButton}
             {bell}
           </div>
         </div>
