@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
-import { getGroup } from "@/lib/groups";
+import { getGroup, isGroupFull } from "@/lib/groups";
 import { convertLead, createLead, getLead, updateLead } from "@/lib/leads";
 import { readConvertForm, readLeadForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
+import { audit } from "@/lib/audit";
 
 const validGroup = (id) => (id && getGroup(id) ? id : null);
 
@@ -20,6 +21,7 @@ export async function createLeadAction(formData) {
   if (values.status === "won") values.status = "new"; // "won" only by converting
   values.group_id = validGroup(values.group_id);
   const id = createLead(values, user.id);
+  await audit("lead_create", { type: "lead", id, name: values.full_name });
   revalidatePath("/admin/leads");
   redirect(`/admin/leads/${id}?created=1`);
 }
@@ -36,6 +38,7 @@ export async function updateLeadAction(formData) {
   if (lead.student_id) values.status = "won";
   values.group_id = validGroup(values.group_id);
   updateLead(lead.id, values);
+  await audit("lead_update", { type: "lead", id: lead.id, name: values.full_name }, { status: values.status });
   revalidatePath("/admin/leads", "layout");
   return { message: t("common.saved") };
 }
@@ -53,11 +56,13 @@ export async function convertLeadAction(formData) {
   try {
     // No group picked here: use the group saved on the lead (trial group), if any.
     const groupId = validGroup(values.group_id ?? lead.group_id);
+    if (groupId && isGroupFull(groupId)) return { error: t("groups.errors.full", { capacity: getGroup(groupId).capacity }) };
     studentId = convertLead(lead, { username: values.username, password: values.password, groupId });
   } catch (e) {
     if (e?.code === "SQLITE_CONSTRAINT_UNIQUE") return { error: t("users.errors.usernameTaken") };
     throw e;
   }
+  await audit("lead_convert", { type: "user", id: studentId });
   revalidatePath("/admin", "layout");
   redirect(`/admin/users/${studentId}?created=1`);
 }

@@ -329,6 +329,96 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Excel import of users
+
+`/admin/users/import` ("Import from Excel" on the users page) adds many students or teachers
+from an `.xlsx` or `.csv` file (up to 500 rows; read by `src/lib/xlsx-read.js`, no libraries).
+Download the sample file there. Columns: `full_name`, `username` (required), `password`
+(empty = the app makes one and shows it once), `role` (student / teacher), `group` (exact group
+name, students only), `phone`, `birth_date`, `father_phone`, `mother_phone`, `address`.
+Uzbek and Russian column names also work. Every row is checked first; if any row is wrong,
+nothing is added and the errors are listed by row number.
+
+## Activity log
+
+Staff and teacher changes are written to `audit_log` by `audit()` (`src/lib/audit.js`): user
+changes, imports, staff/teacher sign-ins, groups, students in groups, discounts, payments,
+refunds, online payment decisions, attendance, homework, grades, points, leads, announcements,
+rewards and backups. The super admin reads it at `/super-admin/audit` (Profile → Activity log)
+with filters by person, area, dates and text.
+
+## Points, rewards, rating and certificates
+
+- **Points** are counted from the records (`src/lib/points.js`, `POINT_RULES`): present 2, late 1,
+  grade 90+/75+/60+ = 10/5/2, a month paid in full by the due day = 20, plus extra points
+  (−100..100 with a reason) that teachers give on the group's **Rating** tab. A changed mark or
+  grade changes the points too.
+- **Rewards shop:** staff add rewards (cost, optional stock) at `/admin/rewards`. A student asks
+  for one on `/student/rewards`; the points are kept aside and staff get a notice. "Handed over"
+  finishes it, "Reject" (with a reason) gives the points and the item back. The student is notified.
+- **Rating:** `/student/rating` shows the month's points in each of the student's groups and the
+  center's top 20; teachers see their group's rating.
+- **Certificate:** `/print/certificate/[groupId]/[studentId]` is a printable A4 landscape
+  certificate (attendance, average grade, teacher, period). Staff open it from the student card,
+  teachers from the rating tab; students see it under "My certificates" after they graduate.
+
+## Teaching reports
+
+`/admin/insights` (admins and super admin; "Reports" in the menu for admins, a "Teaching reports"
+tab next to the money report for the super admin) has three tabs:
+
+- **Attendance:** center attendance for the month, every group's attendance (lowest first,
+  under 70% marked red) and the students who missed 2+ lessons.
+- **Teachers:** per teacher: groups / students, lessons, attendance, average grade, homeworks
+  given and students who left in the month.
+- **Risk of leaving:** students with warning signs in the last 30 days: attendance under 70%,
+  missed the last 2 lessons, average grade under 60, or unpaid debt (this or last month).
+  2+ signs = high risk (shown by default). Each card opens the student card.
+
+## Lesson topics, homework files and deadlines
+
+- **Lesson topic:** on the attendance page the teacher can write the lesson's topic and a short note.
+  They are saved with the attendance (table `lessons`) and shown in "Recent lessons" and on the
+  student's attendance page.
+- **Homework file:** a homework can have one file (PDF, picture, Word, Excel or PowerPoint, up to 5 MB).
+  Files are stored in `UPLOADS_DIR/homeworks` and served by `/homework-file/[id]` only to staff,
+  the group's teacher and the group's students. The edit page can replace or remove the file.
+- **New homework notice:** every student of the group gets a notice (and a phone push message).
+- **Deadlines:** homework shows "n days left" (3 days or less), "due today" or "overdue".
+  A graded homework shows only its date.
+
+## Group details, transfers and timetable
+
+- Group form: **room**, **max students** (capacity), **course start / end**
+  dates. A full group refuses new students (admin, teacher, lead conversion);
+  the list shows "12 / 25", "Full" and "Finished" badges.
+- **Move** a student to another group from the group page (logged as
+  `transfer_out` / `transfer_in`, so reports don't count it as leaving or
+  joining; the discount does not move). Payments already made stay with the
+  old group.
+- Adding a lesson time when the group's teacher or room is already busy at an
+  overlapping time shows the clash and needs "Add even if busy" ticked; each
+  lesson in the schedule card lists its clashes.
+- **Timetable** (`/admin/schedule`, button on the Groups page): every lesson of
+  the week by day, filter by teacher or room, clashes in red, today
+  highlighted. Groups whose end date has passed are left out.
+- Migration 013; code in `src/lib/groups.js`.
+
+## Discounts, receipts and refunds
+
+- **Discount**: on a group's page each student has a "Discount" field (UZS off
+  the monthly fee, `group_students.discount`). The student's fee becomes
+  `group fee − discount` everywhere: payments page default, pending/debt
+  amounts, reminders, partial payments, online payments and student pages.
+- **Receipt**: payments page → a paid row → "Receipt, refund" → **Receipt**
+  opens `/print/receipt/[paymentId]`, a printable page (browser print or "Save
+  as PDF"). Students open their own from Payments → History. Always printed in
+  light colours.
+- **Refund**: in the same place, amount + reason. The payment record stays;
+  income (dashboard, payments page, chart, monthly report, Excel) is counted
+  after refunds, and the report lists them. Table `refunds` (migration 012),
+  code `src/lib/refunds.js`.
+
 ## Online payments sent by students
 
 There is no payment gateway: the student pays outside the app (card, bank

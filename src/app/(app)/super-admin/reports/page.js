@@ -9,6 +9,7 @@ import Avatar from "@/components/avatar";
 import Icon from "@/components/icons";
 import MonthFilter from "@/components/month-filter";
 import StatCard from "@/components/stat-card";
+import ReportTabs from "@/components/report-tabs";
 
 const EVENT_TONE = { joined: "primary", left: "danger", graduated: "secondary" };
 const EVENT_BADGE = {
@@ -56,6 +57,7 @@ export default async function ReportsPage({ searchParams }) {
           </a>
         }
       />
+      <ReportTabs active="money" t={t} />
       <MonthFilter month={month} label={t("payments.month")} submitLabel={t("dashboard.showMonth")} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -119,6 +121,22 @@ export default async function ReportsPage({ searchParams }) {
               {more(r.paid.length, "paid")}
             </details>
           </>
+        )}
+        {r.refunds.length > 0 && (
+          <div className="mt-3 rounded-lg bg-danger-soft/60 p-3">
+            <div className="mb-1 flex justify-between text-sm font-semibold text-danger">
+              <span>{t("refunds.reportTitle", { count: r.refunds.length })}</span>
+              <span>−{formatMoney(r.refunded)}</span>
+            </div>
+            <ul className="divide-y divide-line text-sm">
+              {r.refunds.map((f, i) => (
+                <li key={i} className="flex justify-between gap-3 py-1.5">
+                  <span className="min-w-0 truncate">{f.full_name} <span className="text-muted">· {f.group_name} · {f.refunded_on} · {f.reason}</span></span>
+                  <span className="shrink-0 font-medium">−{formatMoney(f.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </Card>
 

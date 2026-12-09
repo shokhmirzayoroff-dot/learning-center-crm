@@ -7,6 +7,7 @@ import { getT } from "@/i18n";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import { homeForRole } from "@/lib/auth/roles";
 import { clearFailures, isBlocked, recordFailure } from "@/lib/auth/rate-limit";
+import { audit } from "@/lib/audit";
 
 // Used when the username does not exist, so the response takes the same time.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
@@ -29,7 +30,7 @@ export async function login(prevState, formData) {
 
   const user = getDb()
     .prepare(
-      "SELECT id, role, password_hash, is_active FROM users WHERE username = ?",
+      "SELECT id, full_name, role, password_hash, is_active FROM users WHERE username = ?",
     )
     .get(username);
 
@@ -48,6 +49,8 @@ export async function login(prevState, formData) {
 
   clearFailures(key);
   await createSession(user.id);
+  // Staff and teacher sign-ins are logged (students are too many to be useful here).
+  if (user.role !== "student") await audit("login", {}, null, user);
   redirect(homeForRole(user.role));
 }
 

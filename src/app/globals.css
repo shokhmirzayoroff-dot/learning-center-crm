@@ -6,7 +6,9 @@
 
   Palette: primary = indigo, secondary = teal, accent = amber.
 */
-:root {
+/* .theme-light: always light inside (e.g. printed receipts in dark mode). */
+:root,
+.theme-light {
   --bg: #f4f6fb;
   --surface: #ffffff;
   --soft: #eef1f8;
@@ -209,5 +211,12 @@ html[data-splash] .splash {
   }
   html[data-splash] .splash {
     animation: splash-out 0.3s ease 0.6s forwards;
+  }
+}
+
+/* Printing: no splash screen. */
+@media print {
+  .splash {
+    display: none !important;
   }
 }

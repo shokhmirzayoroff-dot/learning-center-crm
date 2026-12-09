@@ -16,7 +16,7 @@ import StatCard from "@/components/stat-card";
 import Pager, { pagerLabels } from "@/components/pager";
 import { paginate } from "@/lib/paging";
 import { pendingClaimCount } from "@/lib/claims";
-import { savePaymentAction } from "./actions";
+import { refundAction, savePaymentAction } from "./actions";
 
 const ROW_TONE = { paid: "border-success", partial: "border-secondary", debt: "border-danger", pending: "border-accent" };
 const BADGE = {
@@ -107,7 +107,7 @@ export default async function PaymentsPage({ searchParams }) {
       </MonthFilter>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard tone="secondary" label={t("payments.collected")} value={formatMoney(total(rows, "paid_amount"))} />
+        <StatCard tone="secondary" label={t("payments.collected")} value={formatMoney(total(rows, "paid_amount") - total(rows, "refunded"))} />
         <StatCard tone="danger" label={t("payments.debtAmount")} value={formatMoney(total(rows.filter((r) => r.is_debt), "owed"))} />
         <StatCard tone="accent" label={t("payments.pendingAmount", { date: dueDate(month) })} value={formatMoney(total(rows.filter((r) => !r.is_debt), "owed"))} />
         <StatCard label={t("payments.counts")} value={`${count("paid")} / ${count("partial")} / ${count("pending")} / ${count("debt")}`} />
@@ -130,6 +130,7 @@ export default async function PaymentsPage({ searchParams }) {
                     <div className="truncate font-medium">{r.full_name}</div>
                     <div className="truncate text-sm text-muted">
                       {r.group_name}{r.phone && ` · ${r.phone}`}
+                      {r.discount > 0 && <span className="text-secondary"> · {t("groups.discountBadge", { amount: formatMoney(r.discount) })}</span>}
                     </div>
                   </div>
                 </div>
@@ -140,6 +141,7 @@ export default async function PaymentsPage({ searchParams }) {
                   {r.status === "partial" && r.is_debt ? ` · ${t("payments.overdue")}` : ""}
                   {r.status === "paid" && r.paid_at && ` · ${r.paid_at}`}
                   {r.status === "paid" && r.method && ` · ${t(`payments.methods.${r.method}`)}`}
+                  {r.refunded > 0 && ` · ${t("refunds.badge", { amount: formatMoney(r.refunded) })}`}
                 </span>
               </div>
 
@@ -169,6 +171,27 @@ export default async function PaymentsPage({ searchParams }) {
                   </div>
                 </div>
               </ActionForm>
+
+              {r.payment_id && (r.status === "paid" || r.status === "partial") && (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer select-none text-muted hover:text-fg">{t("refunds.more")}</summary>
+                  <div className="mt-2 flex flex-wrap items-start gap-3 rounded-lg bg-soft p-3">
+                    <a
+                      href={`/print/receipt/${r.payment_id}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary-soft px-3 py-2 font-medium text-primary hover:opacity-90"
+                    >
+                      <Icon name="report" className="h-4 w-4" />
+                      {t("receipt.open")}
+                    </a>
+                    <ActionForm action={refundAction} className="flex flex-1 flex-wrap items-start gap-2" submitLabel={t("refunds.do")} buttonClassName="rounded-lg border border-danger px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft disabled:opacity-60">
+                      <input type="hidden" name="payment_id" value={r.payment_id} />
+                      <input name="amount" type="number" min="1" max={r.paid_amount - r.refunded} required placeholder={t("refunds.amount")} aria-label={t("refunds.amount")} className={`${inputClass} w-32`} />
+                      <input name="reason" required maxLength={200} placeholder={t("refunds.reasonPlaceholder")} aria-label={t("refunds.reason")} className={`${inputClass} min-w-0 flex-1 basis-40`} />
+                    </ActionForm>
+                  </div>
+                </details>
+              )}
             </li>
           ))}
         </ul>

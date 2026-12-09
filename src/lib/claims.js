@@ -25,10 +25,12 @@ export async function readReceipt(file) {
 }
 
 const SELECT = `
-  SELECT c.*, u.full_name, u.photo_path, u.phone, g.name AS group_name, g.monthly_fee, d.full_name AS decided_by_name
+  SELECT c.*, u.full_name, u.photo_path, u.phone, g.name AS group_name,
+         MAX(g.monthly_fee - COALESCE(gs.discount, 0), 0) AS monthly_fee, d.full_name AS decided_by_name
   FROM payment_claims c
   JOIN users u ON u.id = c.student_id
   JOIN groups g ON g.id = c.group_id
+  LEFT JOIN group_students gs ON gs.group_id = c.group_id AND gs.student_id = c.student_id
   LEFT JOIN users d ON d.id = c.decided_by`;
 
 export function hasPendingClaim(studentId, groupId, month) {
@@ -43,7 +45,7 @@ export function createClaim({ studentId, groupId, month, amount, method, note, r
   if (receipt?.buf) {
     fs.mkdirSync(RECEIPTS_DIR, { recursive: true });
     fileName = `${studentId}-${crypto.randomBytes(8).toString("hex")}.${receipt.ext}`;
-    fs.writeFileSync(path.join(RECEIPTS_DIR, fileName), receipt.buf);
+    fs.writeFileSync(path.join(/*turbopackIgnore: true*/ RECEIPTS_DIR, fileName), receipt.buf);
   }
   const db = getDb();
   const id = db

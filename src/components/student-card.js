@@ -4,6 +4,7 @@ import { formatMoney } from "@/lib/format";
 import { isBeforeDue } from "@/lib/due";
 import { studentAttendance, studentGrades, studentGroups, studentPayments } from "@/lib/student";
 import { Badge } from "@/components/student-ui";
+import { graduatedGroups, studentPoints } from "@/lib/points";
 import Icon from "@/components/icons";
 
 // Everything about one student on the admin's user page: contacts (tap to call),
@@ -21,6 +22,12 @@ export default function StudentCard({ t, user }) {
   const rate = lessons ? `${Math.round((came / lessons) * 100)}%` : "—";
   const avg = grades.length ? Math.round(grades.reduce((s, g) => s + g.score, 0) / grades.length) : "—";
   const owed = groups.reduce((s, g) => s + g.owed, 0);
+  const points = studentPoints(user.id);
+  // Certificates: finished groups first, then current ones (a "still studying" certificate).
+  const certGroups = [
+    ...graduatedGroups(user.id).map((g) => ({ id: g.id, name: g.name, note: t("certificate.graduatedOn", { date: g.date }) })),
+    ...groups.map((g) => ({ id: g.id, name: g.name, note: t("certificate.current") })),
+  ].filter((g, i, all) => all.findIndex((x) => x.id === g.id) === i);
 
   const contacts = [
     [t("users.phone"), user.phone],
@@ -39,8 +46,9 @@ export default function StudentCard({ t, user }) {
     <section className="space-y-3 rounded-3xl bg-gradient-to-br from-primary-soft via-surface to-secondary-soft p-4 ring-1 ring-line">
       <h2 className="font-semibold text-primary">{t("studentCard.title")}</h2>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {stat(t("studentCard.groups"), groups.length, "text-primary")}
+        {stat(t("rewards.balance"), points.balance, "text-secondary")}
         {stat(t("studentCard.attendance"), rate, "text-secondary")}
         {stat(t("studentCard.avgGrade"), avg, "text-accent")}
         {stat(t("studentCard.owedNow"), formatMoney(owed), owed ? "text-danger" : "text-success")}
@@ -117,6 +125,21 @@ export default function StudentCard({ t, user }) {
               <Row key={i}>
                 <span className="min-w-0 truncate">{g.homework ?? "—"} <span className="text-muted">· {g.group_name}</span></span>
                 <span className="shrink-0 font-semibold">{g.score}</span>
+              </Row>
+            ))
+          )}
+        </Block>
+
+        <Block title={t("certificate.title")}>
+          {certGroups.length === 0 ? (
+            <Empty>{t("certificate.none")}</Empty>
+          ) : (
+            certGroups.map((g) => (
+              <Row key={g.id}>
+                <span className="min-w-0 truncate">🎓 {g.name} <span className="text-muted">· {g.note}</span></span>
+                <a href={`/print/certificate/${g.id}/${user.id}`} target="_blank" className="shrink-0 text-xs font-medium text-primary hover:underline">
+                  {t("certificate.open")}
+                </a>
               </Row>
             ))
           )}

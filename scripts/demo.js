@@ -120,6 +120,7 @@ const insertAttendance = db.prepare(
 const insertHomework = db.prepare(
   "INSERT INTO homeworks (group_id, title, description, due_date, created_at) VALUES (?, ?, ?, ?, ?)",
 );
+const insertLesson = db.prepare("INSERT INTO lessons (group_id, lesson_date, topic) VALUES (?, ?, ?)");
 const insertGrade = db.prepare(
   "INSERT INTO grades (group_id, student_id, homework_id, score, comment, graded_at) VALUES (?, ?, ?, ?, ?, ?)",
 );
@@ -132,7 +133,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
+    for (const table of ["audit_log", "reward_requests", "rewards", "point_bonuses", "refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -161,6 +162,8 @@ db.transaction(() => {
     const [days, start, end] = SLOTS[(i * 5) % SLOTS.length];
     const id = Number(insertGroup.run(name, teachers[i % teachers.length], fee, createdAt).lastInsertRowid);
     for (const day of days) insertSlot.run(id, day, start, end);
+    db.prepare("UPDATE groups SET room = ?, capacity = ?, start_date = ? WHERE id = ?")
+      .run(String(101 + i), 25, createdAt.slice(0, 10), id); // one room per group: no clashes
     groups.push({ id, fee, days, homeworks, members: [] });
   }
 
@@ -212,6 +215,10 @@ db.transaction(() => {
   for (const group of groups) {
     for (const { id, joined } of group.members) {
       const lazy = chance(0.08); // these students often owe money
+      // Some students have a 10% discount in their group (e.g. siblings).
+      const discount = chance(0.05) ? Math.round(group.fee * 0.1) : 0;
+      if (discount) db.prepare("UPDATE group_students SET discount = ? WHERE group_id = ? AND student_id = ?").run(discount, group.id, id);
+      const fee = group.fee - discount;
       for (let m = joined.slice(0, 7); m <= month; m = shiftMonth(m, 1)) {
         const paidChance = m === month ? 0.7 : lazy ? 0.5 : 0.96;
         if (!chance(paidChance)) continue;
@@ -219,11 +226,16 @@ db.transaction(() => {
         const paidAt = `${m}-${String(day).padStart(2, "0")}`; // the app stores the payment day only
         // A few pay only part of the fee (the rest is still owed).
         if (chance(0.04)) {
-          insertPayment.run(id, group.id, m, Math.round(group.fee / 2), "partial", paidAt, method(), null);
+          insertPayment.run(id, group.id, m, Math.round(fee / 2), "partial", paidAt, method(), null);
           continue;
         }
-        const amount = chance(0.05) ? Math.round(group.fee * 0.9) : group.fee;
-        insertPayment.run(id, group.id, m, amount, "paid", paidAt, method(), amount < group.fee ? "Chegirma 10%" : null);
+        const amount = fee;
+        const paymentId = insertPayment.run(id, group.id, m, amount, "paid", paidAt, method(), discount ? "Chegirma 10%" : null).lastInsertRowid;
+        // Rarely money is given back (the student stopped in the middle of the month).
+        if (m < month && chance(0.004)) {
+          db.prepare("INSERT INTO refunds (payment_id, amount, reason, refunded_on, created_by) VALUES (?, ?, ?, ?, NULL)")
+            .run(paymentId, Math.round(amount / 2), "Oy o'rtasida to'xtatdi", `${m}-20`);
+        }
         lastPaid.set(id, { group: group.id, month: m, amount, paidAt });
       }
     }
@@ -240,6 +252,9 @@ db.transaction(() => {
         const roll = rand();
         insertAttendance.run(group.id, id, d, roll < 0.84 ? "present" : roll < 0.92 ? "late" : "absent");
       }
+      // The lesson's topic: the week's subject (most lessons have one).
+      const topicWeek = weekday(d) === group.days[0] ? week : Math.max(week - 1, 0);
+      if (chance(0.85)) insertLesson.run(group.id, d, group.homeworks[topicWeek % group.homeworks.length]);
       // First lesson of each week: new homework, graded by the next lesson.
       if (weekday(d) === group.days[0]) {
         const title = group.homeworks[week % group.homeworks.length];
@@ -308,6 +323,62 @@ db.transaction(() => {
       .run(c.student_id, c.group_id, month, amount, method, i === 1 ? "Otam to'ladi" : null, at).lastInsertRowid;
     const data = JSON.stringify({ student: c.full_name, group: c.group_name, month, amount, method });
     for (const staff of staffIds) insertNotice.run(staff, "payment_claim", String(id), data, at, null);
+  }
+
+  // Points shop: a few rewards, some extra points from teachers, 3 requests to hand over.
+  const rewardIds = [
+    ["Daftar va ruchka", "Markaz logotipli daftar", 150, 40],
+    ["Futbolka", "Markaz futbolkasi", 600, 15],
+    ["Kinoga chipta", null, 400, null],
+    ["Bir oylik to'lovga 10% chegirma", "Keyingi oy uchun", 1200, null],
+    ["Simsiz quloqchin", null, 2500, 3],
+  ].map(([name, description, cost, stock]) =>
+    db.prepare("INSERT INTO rewards (name, description, cost, stock) VALUES (?, ?, ?, ?)").run(name, description, cost, stock).lastInsertRowid);
+  const insertBonus = db.prepare(
+    "INSERT INTO point_bonuses (student_id, group_id, points, reason, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  const BONUS_REASONS = [[10, "Darsda faol"], [15, "Olimpiadada qatnashdi"], [5, "Uy vazifasini a'lo bajardi"], [-5, "Darsga telefon bilan chalg'idi"]];
+  for (const group of groups) {
+    const teacherId = db.prepare("SELECT teacher_id FROM groups WHERE id = ?").pluck().get(group.id);
+    for (const { id } of group.members) {
+      if (!chance(0.25)) continue;
+      const [pts, reason] = pick(BONUS_REASONS);
+      insertBonus.run(id, group.id, pts, reason, teacherId, `${addDays(now, -between(0, 25))} 15:00:00`);
+    }
+  }
+  const askers = db.prepare("SELECT student_id FROM group_students ORDER BY student_id LIMIT 3 OFFSET 20").pluck().all();
+  for (const [i, studentId] of askers.entries()) {
+    const at = `${now} ${String(9 + i).padStart(2, "0")}:40:00`;
+    const id = db
+      .prepare("INSERT INTO reward_requests (reward_id, student_id, cost, created_at) VALUES (?, ?, 150, ?)")
+      .run(rewardIds[0], studentId, at).lastInsertRowid;
+    db.prepare("UPDATE rewards SET stock = stock - 1 WHERE id = ?").run(rewardIds[0]);
+    const name = db.prepare("SELECT full_name FROM users WHERE id = ?").pluck().get(studentId);
+    for (const staff of staffIds) insertNotice.run(staff, "reward_request", String(id), JSON.stringify({ student: name, text: "Daftar va ruchka" }), at, null);
+  }
+
+  // Activity log of the last days: what staff and teachers did.
+  const insertAudit = db.prepare(
+    `INSERT INTO audit_log (actor_id, actor_name, actor_role, action, target_type, target_id, target_name, details, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const staffRows = db.prepare("SELECT id, full_name, role FROM users WHERE role IN ('admin', 'super_admin') AND is_active = 1").all();
+  for (let k = 0; k < 80; k++) {
+    const day = addDays(now, -Math.floor(k / 12));
+    const time = `${day} ${String(3 + (k % 10)).padStart(2, "0")}:${String((k * 7) % 60).padStart(2, "0")}:00`;
+    const group = pick(groups);
+    const member = pick(group.members);
+    const student = member && db.prepare("SELECT id, full_name FROM users WHERE id = ?").get(member.id);
+    if (k % 3 === 0) {
+      const t = db.prepare("SELECT u.id, u.full_name, g.name FROM groups g JOIN users u ON u.id = g.teacher_id WHERE g.id = ?").get(group.id);
+      if (t) insertAudit.run(t.id, t.full_name, "teacher", "attendance_save", "group", group.id, t.name, JSON.stringify({ date: day, absent: between(0, 3) }), time);
+    } else if (student) {
+      const s = pick(staffRows);
+      const fee = db.prepare("SELECT monthly_fee FROM groups WHERE id = ?").pluck().get(group.id);
+      const groupName = db.prepare("SELECT name FROM groups WHERE id = ?").pluck().get(group.id);
+      insertAudit.run(s.id, s.full_name, s.role, "payment_save", "user", student.id, student.full_name,
+        JSON.stringify({ group: groupName, month, status: "paid", amount: fee }), time);
+    }
   }
 
   // One announcement for everybody.

@@ -61,12 +61,22 @@ export function readGroupForm(formData) {
     name: text(formData, "name"),
     monthly_fee: Number(fee),
     teacher_id: text(formData, "teacher_id") ? Number(text(formData, "teacher_id")) : null,
+    room: text(formData, "room") || null,
+    capacity: text(formData, "capacity") ? Number(text(formData, "capacity")) : null,
+    start_date: text(formData, "start_date") || null,
+    end_date: text(formData, "end_date") || null,
   };
 
   if (!values.name || values.name.length > 100) return { errorKey: "groups.errors.name" };
   if (fee === "" || !Number.isInteger(values.monthly_fee) || values.monthly_fee < 0) {
     return { errorKey: "groups.errors.fee" };
   }
+  if (values.room && values.room.length > 50) return { errorKey: "groups.errors.room" };
+  if (values.capacity !== null && (!Number.isInteger(values.capacity) || values.capacity < 1 || values.capacity > 500)) {
+    return { errorKey: "groups.errors.capacity" };
+  }
+  for (const d of [values.start_date, values.end_date]) if (d && !isValidDate(d)) return { errorKey: "teacher.errors.date" };
+  if (values.start_date && values.end_date && values.end_date < values.start_date) return { errorKey: "groups.errors.dates" };
   return { values };
 }
 
@@ -208,5 +218,35 @@ export function readClaimForm(formData) {
   if (!Number.isInteger(values.amount) || values.amount <= 0 || values.amount > MAX_AMOUNT) return { errorKey: "claims.errors.amount" };
   if (!ONLINE_METHODS.includes(values.method)) return { errorKey: "payments.errors.method" };
   if (values.note && values.note.length > 200) return { errorKey: "payments.errors.note" };
+  return { values };
+}
+
+// Reward of the points shop: name, optional description, cost in points, optional stock.
+export function readRewardForm(formData) {
+  const stock = text(formData, "stock");
+  const values = {
+    name: text(formData, "name"),
+    description: text(formData, "description") || null,
+    cost: Number(text(formData, "cost")),
+    stock: stock === "" ? null : Number(stock),
+    is_active: formData.get("is_active") ? 1 : 0,
+  };
+  if (!values.name || values.name.length > 100) return { errorKey: "rewards.errors.name" };
+  if (values.description && values.description.length > 300) return { errorKey: "rewards.errors.description" };
+  if (!Number.isInteger(values.cost) || values.cost < 1 || values.cost > 100000) return { errorKey: "rewards.errors.cost" };
+  if (values.stock != null && (!Number.isInteger(values.stock) || values.stock < 0 || values.stock > 10000)) return { errorKey: "rewards.errors.stock" };
+  return { values };
+}
+
+// Extra points from a teacher: -100..100 (not 0) with a reason.
+export function readBonusForm(formData) {
+  const values = {
+    student_id: Number(formData.get("student_id")) || null,
+    points: Number(text(formData, "points")),
+    reason: text(formData, "reason"),
+  };
+  if (!values.student_id) return { errorKey: "teacher.errors.student" };
+  if (!Number.isInteger(values.points) || values.points === 0 || Math.abs(values.points) > 100) return { errorKey: "rewards.errors.bonus" };
+  if (!values.reason || values.reason.length > 200) return { errorKey: "rewards.errors.reason" };
   return { values };
 }

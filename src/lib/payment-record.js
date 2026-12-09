@@ -4,11 +4,11 @@ import { getPayment, savePayment } from "@/lib/payments";
 import { notify } from "@/lib/notifications";
 import { clearPaymentReminder, setReminderAmount } from "@/lib/reminders";
 
-// The student's membership in the group with the fee, or undefined.
+// The student's membership in the group with their fee (after discount), or undefined.
 export function paymentTarget(studentId, groupId) {
   return getDb()
     .prepare(
-      `SELECT u.full_name, g.name AS group_name, g.monthly_fee FROM group_students gs
+      `SELECT u.full_name, g.name AS group_name, MAX(g.monthly_fee - gs.discount, 0) AS monthly_fee FROM group_students gs
        JOIN users u ON u.id = gs.student_id JOIN groups g ON g.id = gs.group_id
        WHERE gs.group_id = ? AND gs.student_id = ?`,
     )

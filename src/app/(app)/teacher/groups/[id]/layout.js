@@ -19,6 +19,7 @@ export default async function TeacherGroupLayout({ children, params }) {
           { href: `${base}/attendance`, label: t("teacher.tabs.attendance") },
           { href: `${base}/homeworks`, label: t("teacher.tabs.homeworks") },
           { href: `${base}/grades`, label: t("teacher.tabs.grades") },
+          { href: `${base}/rating`, label: t("rating.title") },
         ]}
       />
       {children}

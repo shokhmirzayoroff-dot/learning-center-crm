@@ -7,6 +7,9 @@ export function noticeLink(notice) {
   if (notice.kind === "payment_claim") return "/admin/payments/claims";
   if (notice.kind === "claim_rejected") return "/student/payments#pay";
   if (notice.kind === "absent") return "/student/attendance";
+  if (notice.kind === "homework_new") return "/student/homeworks";
+  if (notice.kind === "reward_request") return "/admin/rewards";
+  if (["reward_given", "reward_rejected", "points_bonus"].includes(notice.kind)) return "/student/rewards";
   if (notice.kind === "monthly_report") return `/super-admin/reports?month=${notice.ref}`;
   if (["payment_received", "payment_partial", "payment_reminder"].includes(notice.kind)) return "/student/payments";
   return "/notifications";
@@ -30,6 +33,7 @@ export function noticeText(t, notice) {
     text: d.text,
     student: d.student,
     reason: d.reason,
+    points: d.points > 0 ? `+${d.points}` : d.points,
     date: d.date,
   });
 }

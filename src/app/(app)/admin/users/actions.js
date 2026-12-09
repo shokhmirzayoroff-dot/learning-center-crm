@@ -11,6 +11,7 @@ import { getUser, saveProfileDetails } from "@/lib/users";
 import { deletePhoto, savePhoto } from "@/lib/photos";
 import { readUserForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
+import { audit } from "@/lib/audit";
 
 const isUniqueError = (e) => e?.code === "SQLITE_CONSTRAINT_UNIQUE";
 
@@ -40,6 +41,7 @@ export async function createUser(formData) {
       saveProfileDetails(newId, values);
       return newId;
     })();
+    await audit("user_create", { type: "user", id, name: values.full_name }, { role: values.role, username: values.username });
   } catch (e) {
     if (isUniqueError(e)) return { error: t("users.errors.usernameTaken") };
     throw e;
@@ -75,6 +77,7 @@ export async function updateUser(formData) {
     throw e;
   }
 
+  await audit("user_update", { type: "user", id: target.id }, values.password ? { password: true } : null);
   revalidatePath("/admin/users", "layout");
   return { message: t("common.saved") };
 }
@@ -87,6 +90,7 @@ export async function setUserActive(formData) {
   const db = getDb();
   db.prepare("UPDATE users SET is_active = ? WHERE id = ?").run(active, target.id);
   if (!active) db.prepare("DELETE FROM sessions WHERE user_id = ?").run(target.id);
+  await audit(active ? "user_activate" : "user_deactivate", { type: "user", id: target.id });
 
   revalidatePath("/admin/users", "layout");
 }

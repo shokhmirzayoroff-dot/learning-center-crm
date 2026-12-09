@@ -137,6 +137,12 @@ export default async function StudentPaymentsPage({ searchParams }) {
               <li key={i} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm">
                 <span>
                   <span className="font-medium">{p.month}</span> <span className="text-muted">· {p.group_name}</span>
+                  {(p.status === "paid" || p.status === "partial") && (
+                    <>
+                      {" · "}
+                      <a href={`/print/receipt/${p.id}`} target="_blank" className="text-primary hover:underline">{t("receipt.short")}</a>
+                    </>
+                  )}
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="font-medium">{formatMoney(p.amount)}</span>
