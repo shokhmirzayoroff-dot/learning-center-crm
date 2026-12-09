@@ -133,7 +133,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["reward_requests", "rewards", "point_bonuses", "refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
+    for (const table of ["audit_log", "reward_requests", "rewards", "point_bonuses", "refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -355,6 +355,30 @@ db.transaction(() => {
     db.prepare("UPDATE rewards SET stock = stock - 1 WHERE id = ?").run(rewardIds[0]);
     const name = db.prepare("SELECT full_name FROM users WHERE id = ?").pluck().get(studentId);
     for (const staff of staffIds) insertNotice.run(staff, "reward_request", String(id), JSON.stringify({ student: name, text: "Daftar va ruchka" }), at, null);
+  }
+
+  // Activity log of the last days: what staff and teachers did.
+  const insertAudit = db.prepare(
+    `INSERT INTO audit_log (actor_id, actor_name, actor_role, action, target_type, target_id, target_name, details, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const staffRows = db.prepare("SELECT id, full_name, role FROM users WHERE role IN ('admin', 'super_admin') AND is_active = 1").all();
+  for (let k = 0; k < 80; k++) {
+    const day = addDays(now, -Math.floor(k / 12));
+    const time = `${day} ${String(3 + (k % 10)).padStart(2, "0")}:${String((k * 7) % 60).padStart(2, "0")}:00`;
+    const group = pick(groups);
+    const member = pick(group.members);
+    const student = member && db.prepare("SELECT id, full_name FROM users WHERE id = ?").get(member.id);
+    if (k % 3 === 0) {
+      const t = db.prepare("SELECT u.id, u.full_name, g.name FROM groups g JOIN users u ON u.id = g.teacher_id WHERE g.id = ?").get(group.id);
+      if (t) insertAudit.run(t.id, t.full_name, "teacher", "attendance_save", "group", group.id, t.name, JSON.stringify({ date: day, absent: between(0, 3) }), time);
+    } else if (student) {
+      const s = pick(staffRows);
+      const fee = db.prepare("SELECT monthly_fee FROM groups WHERE id = ?").pluck().get(group.id);
+      const groupName = db.prepare("SELECT name FROM groups WHERE id = ?").pluck().get(group.id);
+      insertAudit.run(s.id, s.full_name, s.role, "payment_save", "user", student.id, student.full_name,
+        JSON.stringify({ group: groupName, month, status: "paid", amount: fee }), time);
+    }
   }
 
   // One announcement for everybody.

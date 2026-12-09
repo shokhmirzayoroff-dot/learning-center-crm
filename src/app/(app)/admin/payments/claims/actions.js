@@ -6,6 +6,7 @@ import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
 import { confirmClaim, getClaim, rejectClaim } from "@/lib/claims";
 import { toId } from "@/lib/format";
+import { audit } from "@/lib/audit";
 
 async function loadPending(formData) {
   const user = await requireUser(STAFF_ROLES);
@@ -20,6 +21,7 @@ export async function confirmClaimAction(formData) {
   const { user, t, claim, error } = await loadPending(formData);
   if (error) return { error };
   const saved = confirmClaim(claim, user.id);
+  await audit("claim_confirm", { type: "user", id: claim.student_id }, { group: claim.group_name, month: claim.month, amount: claim.amount });
   revalidatePath("/admin", "layout");
   return { message: t("claims.confirmed", { name: claim.full_name, status: t(`payments.${saved.status}`) }) };
 }
@@ -31,6 +33,7 @@ export async function rejectClaimAction(formData) {
   if (!reason) return { error: t("claims.errors.reason") };
   if (reason.length > 200) return { error: t("payments.errors.note") };
   rejectClaim(claim, user.id, reason);
+  await audit("claim_reject", { type: "user", id: claim.student_id }, { group: claim.group_name, month: claim.month, amount: claim.amount, reason });
   revalidatePath("/admin", "layout");
   return { message: t("claims.rejected", { name: claim.full_name }) };
 }

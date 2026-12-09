@@ -329,6 +329,24 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Excel import of users
+
+`/admin/users/import` ("Import from Excel" on the users page) adds many students or teachers
+from an `.xlsx` or `.csv` file (up to 500 rows; read by `src/lib/xlsx-read.js`, no libraries).
+Download the sample file there. Columns: `full_name`, `username` (required), `password`
+(empty = the app makes one and shows it once), `role` (student / teacher), `group` (exact group
+name, students only), `phone`, `birth_date`, `father_phone`, `mother_phone`, `address`.
+Uzbek and Russian column names also work. Every row is checked first; if any row is wrong,
+nothing is added and the errors are listed by row number.
+
+## Activity log
+
+Staff and teacher changes are written to `audit_log` by `audit()` (`src/lib/audit.js`): user
+changes, imports, staff/teacher sign-ins, groups, students in groups, discounts, payments,
+refunds, online payment decisions, attendance, homework, grades, points, leads, announcements,
+rewards and backups. The super admin reads it at `/super-admin/audit` (Profile → Activity log)
+with filters by person, area, dates and text.
+
 ## Points, rewards, rating and certificates
 
 - **Points** are counted from the records (`src/lib/points.js`, `POINT_RULES`): present 2, late 1,

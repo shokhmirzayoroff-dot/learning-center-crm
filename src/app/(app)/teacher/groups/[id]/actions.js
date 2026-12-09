@@ -20,6 +20,7 @@ import { notify } from "@/lib/notifications";
 import { readBonusForm, readGradeForm, readHomeworkForm } from "@/lib/validation";
 import { addBonus } from "@/lib/points";
 import { toId } from "@/lib/format";
+import { audit } from "@/lib/audit";
 
 // Every action re-checks that the group belongs to the logged-in teacher.
 const load = (formData) => requireTeacherGroup(formData.get("group_id"));
@@ -34,12 +35,14 @@ export async function addGroupStudent(formData) {
   if (!studentId || !isActiveUser(studentId, "student")) return { error: t("groups.errors.student") };
   if (isGroupFull(group.id)) return { error: t("groups.errors.full", { capacity: group.capacity }) };
   addStudent(group.id, studentId);
+  await audit("student_add", { type: "user", id: studentId }, { group: group.name });
   revalidatePath(base(group), "layout");
 }
 
 export async function removeGroupStudent(formData) {
   const { group } = await load(formData);
   removeStudent(group.id, toId(formData.get("student_id")), formData.get("reason"));
+  await audit("student_remove", { type: "user", id: toId(formData.get("student_id")) }, { group: group.name, reason: String(formData.get("reason") ?? "left") });
   revalidatePath(base(group), "layout");
 }
 
@@ -65,6 +68,7 @@ export async function saveGroupAttendance(formData) {
   saveAttendance(group.id, date, marks);
   saveLesson(group.id, date, topic, notes);
   notifyAbsences(group, date, marks);
+  await audit("attendance_save", { type: "group", id: group.id }, { date, absent: marks.filter((m) => m.status === "absent").length, topic });
   revalidatePath(`${base(group)}/attendance`);
   return { message: t("teacher.attendance.saved", { date }) };
 }
@@ -97,6 +101,7 @@ export async function createHomework(formData) {
     .prepare("INSERT INTO homeworks (group_id, title, description, due_date, file_path, file_name) VALUES (?, ?, ?, ?, ?, ?)")
     .run(group.id, values.title, values.description, values.due_date, stored, stored && upload.name).lastInsertRowid;
   notifyNewHomework(group, id, values);
+  await audit("homework_create", { type: "group", id: group.id }, { title: values.title, due: values.due_date });
   revalidatePath(base(group), "layout");
   return { message: t("teacher.homeworks.created") };
 }
@@ -130,6 +135,7 @@ export async function updateHomework(formData) {
   getDb()
     .prepare("UPDATE homeworks SET title = ?, description = ?, due_date = ?, file_path = ?, file_name = ? WHERE id = ?")
     .run(values.title, values.description, values.due_date, filePath, fileName, homework.id);
+  await audit("homework_update", { type: "group", id: group.id }, { title: values.title, due: values.due_date });
   revalidatePath(base(group), "layout");
   return { message: t("common.saved") };
 }
@@ -143,6 +149,7 @@ export async function deleteHomework(formData) {
     db.prepare("DELETE FROM homeworks WHERE id = ?").run(homework.id);
     db.prepare("DELETE FROM notifications WHERE kind = 'homework_new' AND ref = ?").run(String(homework.id));
     removeHomeworkFile(homework.file_path);
+    await audit("homework_delete", { type: "group", id: group.id }, { title: homework.title });
   }
   revalidatePath(base(group), "layout");
   redirect(`${base(group)}/homeworks`);
@@ -159,13 +166,16 @@ export async function addGrade(formData) {
   if (values.homework_id && !getHomework(group.id, values.homework_id)) return { error: t("common.notFound") };
 
   const result = saveGrade(group.id, values);
+  await audit("grade_save", { type: "user", id: values.student_id }, { group: group.name, score: values.score, updated: result === "updated" });
   revalidatePath(`${base(group)}/grades`);
   return { message: t(result === "updated" ? "teacher.grades.updated" : "teacher.grades.created") };
 }
 
 export async function deleteGrade(formData) {
   const { group } = await load(formData);
+  const grade = getDb().prepare("SELECT student_id, score FROM grades WHERE id = ? AND group_id = ?").get(toId(formData.get("grade_id")), group.id);
   getDb().prepare("DELETE FROM grades WHERE id = ? AND group_id = ?").run(toId(formData.get("grade_id")), group.id);
+  if (grade) await audit("grade_delete", { type: "user", id: grade.student_id }, { group: group.name, score: grade.score });
   revalidatePath(`${base(group)}/grades`);
 }
 
@@ -178,6 +188,7 @@ export async function addBonusAction(formData) {
   if (errorKey) return { error: t(errorKey) };
   if (!isStudentInGroup(group.id, values.student_id)) return { error: t("teacher.errors.student") };
   addBonus({ studentId: values.student_id, groupId: group.id, points: values.points, reason: values.reason, createdBy: user.id });
+  await audit("bonus_add", { type: "user", id: values.student_id }, { group: group.name, points: values.points, reason: values.reason });
   revalidatePath(`${base(group)}/rating`);
   return { message: t("rewards.bonusSaved") };
 }

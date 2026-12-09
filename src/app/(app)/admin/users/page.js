@@ -34,7 +34,17 @@ export default async function UsersPage({ searchParams }) {
 
   return (
     <div>
-      <PageHeader title={t("users.title")} action={<ButtonLink href="/admin/users/new">+ {t("users.new")}</ButtonLink>} />
+      <PageHeader
+        title={t("users.title")}
+        action={
+          <div className="flex gap-2">
+            <Link href="/admin/users/import" className="rounded-lg border border-success/40 bg-success-soft px-3 py-2 text-sm font-medium text-success hover:opacity-90">
+              {t("import.button")}
+            </Link>
+            <ButtonLink href="/admin/users/new">+ {t("users.new")}</ButtonLink>
+          </div>
+        }
+      />
 
       {/* Plain GET form: filters live in the URL, so they survive reloads and can be shared. */}
       <form className="mb-4 grid gap-2 rounded-xl bg-primary-soft/60 p-3 ring-1 ring-primary/20 sm:grid-cols-[1fr_auto_auto_auto]">
