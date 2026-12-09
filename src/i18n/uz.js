@@ -684,6 +684,113 @@ const uz = {
       child: "Bu o'quvchi sizning farzandingiz sifatida bog'lanmagan.",
     },
   },
+  site: {
+    metaTitle: "LC — o'quv markazlar uchun CRM",
+    signIn: "Kirish",
+    badge: "O'quv markazlar uchun",
+    heroTitle: "O'quv markazingiz — bitta qulay ilovada",
+    heroText: "O'quvchilar, guruhlar, to'lovlar, davomat va ota-onalar bilan aloqa. Admin, o'qituvchi, o'quvchi va ota-ona — har biri o'z telefonida.",
+    ctaDemo: "Demo so'rash",
+    ctaMore: "Imkoniyatlar",
+    facts: {
+      languages: "O'zbek, rus, ingliz",
+      phone: "Telefon ilovasi",
+      offline: "Har kuni zaxira nusxa",
+      fast: "900+ o'quvchida ham tez",
+    },
+    shots: {
+      admin: "Admin bosh sahifasi",
+      student: "O'quvchi bosh sahifasi",
+      parent: "Ota-ona bildirishnomalari",
+    },
+    featuresTitle: "Markazga kerak bo'lgan hammasi",
+    featuresText: "Daftarlar, Excel jadvallar va cheksiz qo'ng'iroqlar o'rniga — bitta tizim.",
+    features: {
+      students: {
+        title: "O'quvchi va guruhlar",
+        text: "Guruh, xona, jadval, o'qituvchi. Bir bosishda guruhdan guruhga o'tkazish.",
+      },
+      payments: {
+        title: "To'lovlar va qarzlar",
+        text: "Oylik to'lov, chegirma, qisman to'lov, chek va qaytarish. Qarzdorlar ro'yxati tayyor.",
+      },
+      teaching: {
+        title: "Davomat va baholar",
+        text: "O'qituvchi davomat, mavzu, uy vazifa va baholarni telefonidan kiritadi.",
+      },
+      parents: {
+        title: "Ota-ona kabineti",
+        text: "Ota-ona farzandining davomati, baholari va to'lovlarini o'zi ko'radi.",
+      },
+      reminders: {
+        title: "Eslatmalar",
+        text: "To'lov muddati, dars qoldirish, yangi vazifa — telefon ekraniga xabar.",
+      },
+      reports: {
+        title: "Hisobotlar",
+        text: "Oylik tushum, qarzlar, ketish xavfi bor o'quvchilar va Excel'ga eksport.",
+      },
+      leads: {
+        title: "Yangi mijozlar",
+        text: "Bepul darsga yozilganlar, qo'ng'iroqlar va sinov darsidan o'quvchiga aylantirish.",
+      },
+      points: {
+        title: "Ball va sovg'alar",
+        text: "Davomat va baho uchun ball, sovg'alar do'koni, reyting va sertifikat.",
+      },
+    },
+    rolesTitle: "Har kim o'z kabinetida",
+    roles: {
+      admin: "Guruhlar, to'lovlar, leadlar, e'lonlar va hisobotlar. Bugungi ishlar bitta kartada.",
+      teacher: "O'z guruhlari: davomat, dars mavzusi, uy vazifa, baholar va reyting.",
+      student: "Jadval, vazifalar, baholar, to'lovlar, ballar va onlayn to'lov cheki.",
+      parent: "Bir nechta farzand — bitta kabinet. Hammasini ko'radi, xabarlarni oladi.",
+    },
+    pricesTitle: "Tariflar",
+    pricesText: "Narx markaz hajmiga qarab kelishiladi. Demo va o'rnatish bepul.",
+    priceSoon: "Kelishiladi",
+    popular: "Ommabop",
+    plans: {
+      start: {
+        name: "Start",
+        who: "100 tagacha o'quvchi",
+        items: "Barcha asosiy bo'limlar|Telefon ilovasi|Har kuni zaxira nusxa",
+      },
+      standard: {
+        name: "Standart",
+        who: "500 tagacha o'quvchi",
+        items: "Start'dagi hammasi|Ota-ona kabineti va eslatmalar|Hisobotlar va Excel",
+      },
+      pro: {
+        name: "Pro",
+        who: "500+ o'quvchi, filiallar",
+        items: "Standart'dagi hammasi|Logotip va nom sizniki|Shaxsiy yordam",
+      },
+    },
+    contact: {
+      title: "Demo so'rash",
+      text: "Raqamingizni qoldiring — qo'ng'iroq qilib, tizimni markazingiz misolida ko'rsatamiz.",
+      steps: {
+        one: "Ariza qoldirasiz",
+        two: "15 daqiqalik onlayn yoki jonli ko'rsatuv",
+        three: "Ma'lumotlaringizni ko'chirib, ishga tushiramiz",
+      },
+      name: "Ismingiz",
+      phone: "Telefon",
+      center: "Markaz nomi va o'quvchilar soni",
+      centerPlaceholder: "Masalan: «Bilim» markazi, 250 o'quvchi",
+      send: "Yuborish",
+      sending: "Yuborilmoqda...",
+      thanks: "Rahmat! Tez orada siz bilan bog'lanamiz.",
+      course: "LC CRM demo",
+    },
+    errors: {
+      name: "Ismingizni yozing.",
+      phone: "Telefon raqamini to'g'ri yozing.",
+      note: "Izoh juda uzun.",
+      tooMany: "Juda ko'p urinish. Birozdan keyin qayta yuboring.",
+    },
+  },
   backups: {
     cloudTitle: "Bulutdagi nusxa",
     cloudOff: "O'chiq. Hostingga chiqqanda .env.local faylida BACKUP_S3_* sozlamalarini yozsangiz, har kungi nusxa bulutga (S3, R2, B2...) ham yuklanadi. Qanday qilish README'da.",

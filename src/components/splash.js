@@ -3,8 +3,8 @@ import { BRAND } from "@/config/brand";
 // Animated start screen: logo tile pops in, a ring draws around it, the letters rise,
 // then the whole screen fades away (about 2.5 s). Pure CSS, see globals.css.
 // It shows once per app start: SPLASH_SCRIPT (in <head>) sets data-splash on <html>
-// only when this tab/app has not shown it yet.
-export const SPLASH_SCRIPT = `try{if(!sessionStorage.getItem("splashShown")){sessionStorage.setItem("splashShown","1");document.documentElement.setAttribute("data-splash","")}}catch(e){}`;
+// only when this tab/app has not shown it yet. The public /site page has none.
+export const SPLASH_SCRIPT = `try{if(!location.pathname.startsWith("/site")&&!sessionStorage.getItem("splashShown")){sessionStorage.setItem("splashShown","1");document.documentElement.setAttribute("data-splash","")}}catch(e){}`;
 
 export default function Splash({ name }) {
   const letters = [...BRAND.mark];
