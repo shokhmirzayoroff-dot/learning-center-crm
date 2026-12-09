@@ -38,7 +38,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   const feed = recentPayments(6).map((p) => ({
     date: p.paid_at, icon: "wallet", tone: "success", title: p.full_name,
     subtitle: `${p.group_name} · ${p.month}`, value: `+${formatMoney(p.amount)}`, valueTone: "success",
-    meta: p.method ? t(`payments.methods.${p.method}`) : null,
+    meta: [p.status === "partial" && t("payments.partial"), p.method && t(`payments.methods.${p.method}`)].filter(Boolean).join(" · ") || null,
   }));
   const days = groupByDay(feed, {
     today: today(), yesterday: yesterday(), todayLabel: t("home.todayLabel"), yesterdayLabel: t("home.yesterdayLabel"),
@@ -138,7 +138,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
                     <div className="truncate font-medium">{d.full_name}</div>
                     <div className="truncate text-sm text-muted">{d.group_name}{d.phone && ` · ${d.phone}`}</div>
                   </div>
-                  <span className="shrink-0 font-semibold text-danger">−{formatMoney(d.amount)}</span>
+                  <span className="shrink-0 font-semibold text-danger">−{formatMoney(d.owed)}</span>
                 </li>
               ))}
             </ul>

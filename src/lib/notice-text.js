@@ -5,7 +5,7 @@ import { formatMoney } from "./format.js";
 // Where a notice leads when opened.
 export function noticeLink(notice) {
   if (notice.kind === "monthly_report") return `/super-admin/reports?month=${notice.ref}`;
-  if (notice.kind === "payment_received" || notice.kind === "payment_reminder") return "/student/payments";
+  if (["payment_received", "payment_partial", "payment_reminder"].includes(notice.kind)) return "/student/payments";
   return "/notifications";
 }
 
@@ -18,6 +18,7 @@ export function noticeText(t, notice) {
     month: d.month ?? notice.ref,
     group: d.group,
     amount: d.amount != null && formatMoney(d.amount),
+    remaining: d.remaining != null && formatMoney(d.remaining),
     method: d.method && t(`payments.methods.${d.method}`),
     due: d.due,
   });

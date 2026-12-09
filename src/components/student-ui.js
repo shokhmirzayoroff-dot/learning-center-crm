@@ -3,6 +3,7 @@ import { SubPageHeader } from "@/components/menu";
 // Small pieces shared by the student's home and its sub-pages.
 const BADGE = {
   paid: "bg-success-soft text-success",
+  partial: "bg-secondary-soft text-secondary",
   debt: "bg-danger-soft text-danger",
   pending: "bg-accent-soft text-accent",
   present: "bg-success-soft text-success",

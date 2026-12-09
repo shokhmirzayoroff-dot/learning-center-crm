@@ -217,6 +217,11 @@ db.transaction(() => {
         if (!chance(paidChance)) continue;
         const day = m === month ? Math.min(between(1, 10), Number(now.slice(8, 10))) : between(1, 15);
         const paidAt = `${m}-${String(day).padStart(2, "0")}`; // the app stores the payment day only
+        // A few pay only part of the fee (the rest is still owed).
+        if (chance(0.04)) {
+          insertPayment.run(id, group.id, m, Math.round(group.fee / 2), "partial", paidAt, method(), null);
+          continue;
+        }
         const amount = chance(0.05) ? Math.round(group.fee * 0.9) : group.fee;
         insertPayment.run(id, group.id, m, amount, "paid", paidAt, method(), amount < group.fee ? "Chegirma 10%" : null);
         lastPaid.set(id, { group: group.id, month: m, amount, paidAt });

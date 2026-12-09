@@ -8,7 +8,10 @@ export function studentGroups(studentId, month) {
   const groups = db
     .prepare(
       `SELECT g.id, g.name, g.monthly_fee, t.full_name AS teacher,
-              p.status AS payment_status, p.amount AS paid_amount, p.method, p.paid_at
+              p.status AS payment_status, p.amount AS paid_amount, p.method, p.paid_at,
+              CASE p.status WHEN 'paid' THEN 0
+                            WHEN 'partial' THEN MAX(g.monthly_fee - p.amount, 0)
+                            ELSE COALESCE(p.amount, g.monthly_fee) END AS owed
        FROM group_students gs
        JOIN groups g ON g.id = gs.group_id
        LEFT JOIN users t ON t.id = g.teacher_id
@@ -75,7 +78,7 @@ export function studentGrades(studentId, limit = -1) {
     .all(studentId, limit);
 }
 
-// Payment records of the last months (paid and debt), newest first.
+// Payment records of the last months (paid, partial and debt), newest first.
 export function studentPayments(studentId, limit = -1) {
   return getDb()
     .prepare(

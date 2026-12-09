@@ -82,6 +82,9 @@ export default async function ProfilePage() {
           </form>
         </SheetRow>
         <MenuRow href="/profile/app" icon="download" tone="secondary" title={t("settings.app")} subtitle={t("settings.appHint")} />
+        {user.role === "super_admin" && (
+          <MenuRow href="/super-admin/backups" icon="shield" tone="accent" title={t("backups.title")} subtitle={t("backups.hint")} />
+        )}
       </MenuGroup>
 
       <form action={logout}>

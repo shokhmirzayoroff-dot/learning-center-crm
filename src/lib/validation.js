@@ -127,10 +127,11 @@ export function readPaymentForm(formData) {
     note: text(formData, "note") || null,
   };
   if (!values.student_id || !values.group_id || !isValidMonth(values.month)) return { errorKey: "common.notFound" };
-  if (!["paid", "debt"].includes(values.status)) return { errorKey: "payments.errors.status" };
+  if (!["paid", "partial", "debt"].includes(values.status)) return { errorKey: "payments.errors.status" };
   if (amount === "" || !Number.isInteger(values.amount) || values.amount < 0) return { errorKey: "payments.errors.amount" };
   if (values.note && values.note.length > 200) return { errorKey: "payments.errors.note" };
-  if (values.status === "paid") {
+  if (values.status === "partial" && values.amount <= 0) return { errorKey: "payments.errors.partial" };
+  if (values.status === "paid" || values.status === "partial") {
     values.paid_at ??= today();
     if (!isValidDate(values.paid_at)) return { errorKey: "teacher.errors.date" };
     if (!PAYMENT_METHODS.includes(values.method)) return { errorKey: "payments.errors.method" };
