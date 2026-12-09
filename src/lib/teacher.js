@@ -139,3 +139,35 @@ export function saveGrade(groupId, { student_id, homework_id, score, comment }) 
   ).run(groupId, student_id, homework_id, score, comment);
   return "created";
 }
+
+// Numbers for the teacher's home: students, lessons per week, attendance of the
+// last 30 days and which groups already have today's attendance marked.
+export function teacherStats(teacherId, date, since) {
+  const db = getDb();
+  const students = db
+    .prepare(
+      `SELECT COUNT(DISTINCT gs.student_id) FROM group_students gs
+       JOIN groups g ON g.id = gs.group_id WHERE g.teacher_id = ?`,
+    )
+    .pluck()
+    .get(teacherId);
+  const att = db
+    .prepare(
+      `SELECT COUNT(*) AS total, COUNT(CASE WHEN a.status != 'absent' THEN 1 END) AS came
+       FROM attendance a JOIN groups g ON g.id = a.group_id
+       WHERE g.teacher_id = ? AND a.lesson_date >= ?`,
+    )
+    .get(teacherId, since);
+  const marked = db
+    .prepare(
+      `SELECT DISTINCT a.group_id FROM attendance a JOIN groups g ON g.id = a.group_id
+       WHERE g.teacher_id = ? AND a.lesson_date = ?`,
+    )
+    .pluck()
+    .all(teacherId, date);
+  return {
+    students,
+    attendancePercent: att.total ? Math.round((att.came / att.total) * 100) : null,
+    markedToday: new Set(marked),
+  };
+}

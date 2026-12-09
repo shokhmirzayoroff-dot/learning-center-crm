@@ -1,6 +1,7 @@
 import "server-only";
 import { getDb } from "@/lib/db";
 import { paymentSheet } from "@/lib/payments";
+import { shiftMonth } from "@/lib/dates";
 
 // Everything the super admin's monthly report shows for one 'YYYY-MM'.
 export function monthlyReport(month) {
@@ -13,10 +14,10 @@ export function monthlyReport(month) {
        FROM enrollment_events e
        JOIN users u ON u.id = e.student_id
        JOIN groups g ON g.id = e.group_id
-       WHERE substr(e.event_date, 1, 7) = ?
+       WHERE e.event_date >= ? AND e.event_date < ?
        ORDER BY e.event_date, u.full_name`,
     )
-    .all(month);
+    .all(`${month}-01`, `${shiftMonth(month, 1)}-01`);
   const movement = Object.fromEntries(
     ["joined", "left", "graduated"].map((kind) => {
       const list = events.filter((e) => e.event === kind);
