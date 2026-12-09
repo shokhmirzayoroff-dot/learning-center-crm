@@ -166,6 +166,15 @@ const uz = {
     11: "Noy",
     12: "Dek",
   },
+  export: {
+    income: "Tushum",
+    movement: "Kelgan-ketgan",
+    excel: "Excel",
+    student: "O'quvchi",
+    phone: "Telefon",
+    date: "Sana",
+    summary: "Umumiy",
+  },
   weekdays: {
     1: "Dushanba", 2: "Seshanba", 3: "Chorshanba", 4: "Payshanba",
     5: "Juma", 6: "Shanba", 7: "Yakshanba",
@@ -422,7 +431,10 @@ const uz = {
     empty: "Hozircha bildirishnoma yo'q.",
     markAllRead: "Hammasini o'qilgan deb belgilash",
     open: "Ochish",
-    kinds: { monthly_report: "{month} oyi uchun oylik hisobot tayyor",
+    kinds: {
+      payment_reminder: "Eslatma: {group}, {month} uchun {amount} so'm to'lov {due} gacha to'lanishi kerak.",
+      payment_overdue: "To'lov muddati o'tdi: {group}, {month} uchun {amount} so'm hali to'lanmagan. Iltimos, to'lang.",
+      monthly_report: "{month} oyi uchun oylik hisobot tayyor",
       payment_received: "To'lov qabul qilindi: {group}, {month} uchun {amount} so'm ({method}). Rahmat!" },
   },
   student: {

@@ -15,6 +15,7 @@ export async function generateMetadata() {
 // Look of each notice kind, and which filter tab it belongs to.
 const KINDS = {
   payment_received: { icon: "wallet", box: "bg-success-soft text-success", filter: "payments" },
+  payment_reminder: { icon: "alert", box: "bg-accent-soft text-accent", filter: "payments" },
   monthly_report: { icon: "report", box: "bg-accent-soft text-accent", filter: "reports" },
 };
 const FILTERS = ["all", "unread", "payments", "reports"];
@@ -22,11 +23,14 @@ const FILTERS = ["all", "unread", "payments", "reports"];
 // Text of a notice: its kind's sentence filled with the saved details.
 function noticeText(t, n) {
   const d = n.data;
-  return t(`notifications.kinds.${n.kind}`, {
+  // A reminder reads differently once the payment window is over.
+  const key = n.kind === "payment_reminder" && d.overdue ? "payment_overdue" : n.kind;
+  return t(`notifications.kinds.${key}`, {
     month: d.month ?? n.ref,
     group: d.group,
     amount: d.amount != null && formatMoney(d.amount),
     method: d.method && t(`payments.methods.${d.method}`),
+    due: d.due,
   });
 }
 

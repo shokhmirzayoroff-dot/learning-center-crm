@@ -260,11 +260,36 @@ on the login page and, once signed in, in Profile → Settings.
 
 ## Payment due date
 
-Each month's fee is due by day `PAYMENT_DUE_DAY` (in `.env.local`, 1–28,
-default 10). A group member with no payment record is **pending** until that day
+Each month's fee is paid on days 1–5 of the month, the same for every
+student (`PAYMENT_DUE_DAY` in `.env.local`, 1–28, default 5). A group member with no payment record is **pending** until that day
 and **debt** after it. Pending is shown separately on the payments page
 (filter + total), on the admin home and to the student; debtors lists and
 reports count only real debt. A record marked "debt" by an admin stays debt.
+
+## Payment reminders
+
+The app reminds students itself; no SMS or Telegram is needed. Every day from
+the 1st, each active student with an unpaid month (this month or last month)
+gets a notice in the bell for each unpaid group:
+
+- days 1–5: "pay by the 5th";
+- from the 6th: "payment overdue".
+
+The notice is refreshed once a day (shown as new again) instead of piling up,
+and it disappears when an admin marks the month paid. The server checks every
+hour from 09:00 local time (`src/lib/reminders.js`, started in
+`src/instrumentation.js`). `npm run reminders` sends them by hand, e.g. from a
+cron job. Phone push notifications can hook into the same place once the app
+is hosted on HTTPS.
+
+## Excel export
+
+- Payments page → **Excel**: the list with the current filters (month, group,
+  status, method, search) as `payments-YYYY-MM.xlsx`.
+- Monthly report (super admin) → **Excel**: `report-YYYY-MM.xlsx` with sheets
+  for the summary, income, debtors and joined/left students.
+
+The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
 ## Demo data
 

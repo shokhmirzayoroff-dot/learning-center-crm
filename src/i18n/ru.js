@@ -166,6 +166,15 @@ const ru = {
     11: "Ноя",
     12: "Дек",
   },
+  export: {
+    income: "Доход",
+    movement: "Пришли-ушли",
+    excel: "Excel",
+    student: "Ученик",
+    phone: "Телефон",
+    date: "Дата",
+    summary: "Итого",
+  },
   weekdays: {
     1: "Понедельник", 2: "Вторник", 3: "Среда", 4: "Четверг",
     5: "Пятница", 6: "Суббота", 7: "Воскресенье",
@@ -422,7 +431,10 @@ const ru = {
     empty: "Уведомлений пока нет.",
     markAllRead: "Отметить все как прочитанные",
     open: "Открыть",
-    kinds: { monthly_report: "Отчёт за {month} готов",
+    kinds: {
+      payment_reminder: "Напоминание: оплатите {amount} сум за {group}, {month} до {due}.",
+      payment_overdue: "Оплата просрочена: {amount} сум за {group}, {month} ещё не оплачены. Пожалуйста, оплатите.",
+      monthly_report: "Отчёт за {month} готов",
       payment_received: "Оплата получена: {amount} сум за {group}, {month} ({method}). Спасибо!" },
   },
   student: {

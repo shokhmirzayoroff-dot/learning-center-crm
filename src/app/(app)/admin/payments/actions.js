@@ -7,6 +7,7 @@ import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
 import { getPayment, savePayment } from "@/lib/payments";
 import { notify } from "@/lib/notifications";
+import { clearPaymentReminder } from "@/lib/reminders";
 import { readPaymentForm } from "@/lib/validation";
 
 // Marks one student's month in one group as paid or debt (insert or update, never a duplicate).
@@ -28,6 +29,7 @@ export async function savePaymentAction(formData) {
   const before = getPayment(values);
   savePayment(values);
   // Tell the student when the month becomes paid (not on every re-save of a paid record).
+  if (values.status === "paid") clearPaymentReminder(values.student_id, values.group_id, values.month);
   if (values.status === "paid" && before?.status !== "paid") {
     notify(values.student_id, "payment_received", `${values.group_id}:${values.month}`, {
       refresh: true,

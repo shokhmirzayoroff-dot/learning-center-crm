@@ -1,0 +1,83 @@
+// Payment reminders: the app itself reminds students who have not paid.
+// Plain module (no "server-only"): used by the server timer (src/instrumentation.js)
+// and by `npm run reminders`.
+//
+// Every day from the 1st of the month, each student gets one reminder per unpaid
+// group: "pay by the 5th" during the payment window, "overdue" after it. The same
+// notice is refreshed (shown as new again) once a day instead of piling up, and it
+// is removed when the month is marked paid. The previous month is reminded too while
+// it is unpaid. Web push can hook in here later.
+import { getDb } from "./db/index.js";
+import { currentMonth, shiftMonth, today } from "./dates.js";
+import { dueDate } from "./due.js";
+
+export const REMINDER_KIND = "payment_reminder";
+// Reminders are not sent before this local hour (no notices at night).
+const FIRST_HOUR = 9;
+
+// Unpaid group memberships of active students for a month
+// (no record, or a record marked "debt"), only for students who had joined by then.
+const UNPAID_SQL = `
+  SELECT gs.student_id, gs.group_id, g.name AS group_name,
+         COALESCE(p.amount, g.monthly_fee) AS amount
+  FROM group_students gs
+  JOIN users u ON u.id = gs.student_id AND u.is_active = 1
+  JOIN groups g ON g.id = gs.group_id
+  LEFT JOIN payments p ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
+  WHERE (p.id IS NULL OR p.status = 'debt') AND gs.joined_at <= ? AND g.monthly_fee > 0`;
+
+// Creates or refreshes today's reminders. Safe to call many times a day:
+// a notice already refreshed today is left alone. Returns how many were sent.
+export function sendPaymentReminders({ date = today(), hour = localHour() } = {}) {
+  if (hour < FIRST_HOUR) return 0;
+  const db = getDb();
+  const upsert = db.prepare(
+    `INSERT INTO notifications (user_id, kind, ref, data) VALUES (?, ?, ?, ?)
+     ON CONFLICT (user_id, kind, ref) DO UPDATE
+       SET data = excluded.data, created_at = datetime('now'), read_at = NULL
+       WHERE json_extract(notifications.data, '$.sent') IS NOT json_extract(excluded.data, '$.sent')`,
+  );
+  const month = date.slice(0, 7);
+  let sent = 0;
+  db.transaction(() => {
+    for (const m of [shiftMonth(month, -1), month]) {
+      const due = dueDate(m);
+      const overdue = date > due;
+      for (const r of db.prepare(UNPAID_SQL).all(m, `${m}-31`)) {
+        const data = JSON.stringify({ month: m, group: r.group_name, amount: r.amount, due, overdue, sent: date });
+        sent += upsert.run(r.student_id, REMINDER_KIND, `${r.group_id}:${m}`, data).changes;
+      }
+    }
+  })();
+  return sent;
+}
+
+// The month is paid: its reminder is no longer needed.
+export function clearPaymentReminder(studentId, groupId, month) {
+  getDb()
+    .prepare("DELETE FROM notifications WHERE user_id = ? AND kind = ? AND ref = ?")
+    .run(studentId, REMINDER_KIND, `${groupId}:${month}`);
+}
+
+function localHour() {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: process.env.APP_TIMEZONE || "Asia/Tashkent", hour: "2-digit", hourCycle: "h23" })
+      .format(new Date()),
+  );
+}
+
+// Runs sendPaymentReminders now and then every hour while the server is up.
+export function startReminderTimer() {
+  if (globalThis.__crmReminderTimer) return;
+  const run = () => {
+    try {
+      const sent = sendPaymentReminders();
+      if (sent) console.log(`[reminders] ${currentMonth()}: ${sent} payment reminders sent.`);
+    } catch (error) {
+      console.error("[reminders]", error);
+    }
+  };
+  run();
+  globalThis.__crmReminderTimer = setInterval(run, 60 * 60 * 1000);
+  globalThis.__crmReminderTimer.unref?.();
+}

@@ -2,13 +2,14 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
 import { listGroups } from "@/lib/groups";
-import { dueDate, paymentSheet } from "@/lib/payments";
-import { pickMonth, today } from "@/lib/dates";
-import { formatMoney, toId } from "@/lib/format";
+import { dueDate, filteredSheet } from "@/lib/payments";
+import { today } from "@/lib/dates";
+import { formatMoney } from "@/lib/format";
 import { PAYMENT_METHODS } from "@/lib/validation";
 import { PageHeader, inputClass } from "@/components/ui";
 import ActionForm from "@/components/action-form";
 import Avatar from "@/components/avatar";
+import Icon from "@/components/icons";
 import MonthFilter from "@/components/month-filter";
 import StatCard from "@/components/stat-card";
 import Pager, { pagerLabels } from "@/components/pager";
@@ -29,15 +30,7 @@ export default async function PaymentsPage({ searchParams }) {
   const params = await searchParams;
   const groups = listGroups();
 
-  const month = pickMonth(params.month);
-  const groupId = groups.some((g) => g.id === toId(params.group)) ? toId(params.group) : null;
-  const status = ["paid", "pending", "debt"].includes(params.status) ? params.status : "";
-  const method = PAYMENT_METHODS.includes(params.method) ? params.method : "";
-  const q = String(params.q ?? "").trim();
-  const needle = q.toLowerCase();
-  const rows = paymentSheet({ month, groupId, status, method }).filter(
-    (r) => !needle || r.full_name.toLowerCase().includes(needle) || (r.phone ?? "").includes(needle),
-  );
+  const { month, groupId, status, method, q, rows } = filteredSheet(params, groups);
   // Each row carries a form, so pages are shorter than other lists.
   const paging = paginate(rows, params.page, 30);
 
@@ -46,7 +39,19 @@ export default async function PaymentsPage({ searchParams }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader title={t("payments.title")} />
+      <PageHeader
+        title={t("payments.title")}
+        action={
+          <a
+            href={`/admin/payments/export?${new URLSearchParams(Object.entries({ month, group: groupId ?? "", status, method, q }).filter(([, v]) => v))}`}
+            download
+            className="inline-flex items-center gap-1.5 rounded-lg border border-success/40 bg-success-soft px-3 py-2 text-sm font-medium text-success hover:opacity-90"
+          >
+            <Icon name="download" className="h-4 w-4" />
+            {t("export.excel")}
+          </a>
+        }
+      />
 
       <MonthFilter month={month} label={t("payments.month")} submitLabel={t("common.search")}>
         <label className="text-sm">
