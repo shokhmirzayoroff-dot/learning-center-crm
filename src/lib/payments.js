@@ -16,7 +16,9 @@ export { PAYMENT_DUE_DAY, dueDate, isBeforeDue } from "@/lib/due";
 // Extra columns: paid_amount (money received), refunded (given back),
 // owed (still to pay),
 // is_debt (1 when the owed part is overdue or marked as debt).
-// Students who joined the group after that month are left out.
+// Students who joined the group after that month are left out, and so are months
+// before the group's start date or after its end date (unless a record exists).
+// A 100% discount counts as paid.
 // Parameters: (beforeDue 0|1, month).
 const SHEET_SQL = `
   SELECT s.*,
@@ -32,7 +34,8 @@ const SHEET_SQL = `
            p.id AS payment_id, p.paid_at, p.note, p.method, prm.before_due,
            (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded,
            COALESCE(p.amount, MAX(g.monthly_fee - gs.discount, 0)) AS amount,
-           COALESCE(p.status, CASE WHEN prm.before_due THEN 'pending' ELSE 'debt' END) AS status
+           COALESCE(p.status, CASE WHEN MAX(g.monthly_fee - gs.discount, 0) = 0 THEN 'paid'
+                                   WHEN prm.before_due THEN 'pending' ELSE 'debt' END) AS status
     FROM (SELECT ? AS before_due, ? AS month) prm
     CROSS JOIN group_students gs
     JOIN users u ON u.id = gs.student_id
@@ -40,7 +43,9 @@ const SHEET_SQL = `
     LEFT JOIN payments p
       ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = prm.month
     WHERE (u.is_active = 1 OR p.id IS NOT NULL)
-      AND (substr(gs.joined_at, 1, 7) <= prm.month OR p.id IS NOT NULL)
+      AND (p.id IS NOT NULL OR (substr(gs.joined_at, 1, 7) <= prm.month
+           AND (g.start_date IS NULL OR substr(g.start_date, 1, 7) <= prm.month)
+           AND (g.end_date IS NULL OR substr(g.end_date, 1, 7) >= prm.month)))
   ) s`;
 
 export const SHEET_STATUSES = ["paid", "partial", "pending", "debt"];

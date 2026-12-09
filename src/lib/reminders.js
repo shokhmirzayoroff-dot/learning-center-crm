@@ -18,7 +18,7 @@ const FIRST_HOUR = 9;
 
 // Unpaid group memberships of active students for a month (no record, a record
 // marked "debt", or a partial payment with money still owed), only for students
-// who had joined by then. amount = what is still to pay.
+// who had joined by then, in groups running that month. amount = what is still to pay.
 const UNPAID_SQL = `
   SELECT gs.student_id, gs.group_id, g.name AS group_name,
          CASE WHEN p.status = 'partial' THEN MAX(g.monthly_fee - gs.discount, 0) - p.amount
@@ -27,7 +27,8 @@ const UNPAID_SQL = `
   JOIN users u ON u.id = gs.student_id AND u.is_active = 1
   JOIN groups g ON g.id = gs.group_id
   LEFT JOIN payments p ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
-  WHERE (p.id IS NULL OR p.status = 'debt' OR (p.status = 'partial' AND p.amount < MAX(g.monthly_fee - gs.discount, 0))) AND gs.joined_at <= ? AND MAX(g.monthly_fee - gs.discount, 0) > 0`;
+  WHERE (p.id IS NULL OR p.status = 'debt' OR (p.status = 'partial' AND p.amount < MAX(g.monthly_fee - gs.discount, 0))) AND gs.joined_at <= ? AND MAX(g.monthly_fee - gs.discount, 0) > 0
+    AND (g.start_date IS NULL OR substr(g.start_date, 1, 7) <= ?) AND (g.end_date IS NULL OR substr(g.end_date, 1, 7) >= ?)`;
 
 // Creates or refreshes today's reminders. Safe to call many times a day:
 // a notice already refreshed today is left alone. Resolves to how many were sent
@@ -47,7 +48,7 @@ export async function sendPaymentReminders({ date = today(), hour = localHour() 
     for (const m of [shiftMonth(month, -1), month]) {
       const due = dueDate(m);
       const overdue = date > due;
-      for (const r of db.prepare(UNPAID_SQL).all(m, `${m}-31`)) {
+      for (const r of db.prepare(UNPAID_SQL).all(m, `${m}-31`, m, m)) {
         const data = { month: m, group: r.group_name, amount: r.amount, due, overdue, sent: date };
         const ref = `${r.group_id}:${m}`;
         if (upsert.run(r.student_id, REMINDER_KIND, ref, JSON.stringify(data)).changes) {

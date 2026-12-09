@@ -7,6 +7,7 @@ import { STAFF_ROLES } from "@/lib/permissions";
 import { confirmClaim, getClaim, rejectClaim } from "@/lib/claims";
 import { toId } from "@/lib/format";
 import { audit } from "@/lib/audit";
+import { getPayment } from "@/lib/payments";
 
 async function loadPending(formData) {
   const user = await requireUser(STAFF_ROLES);
@@ -20,6 +21,8 @@ async function loadPending(formData) {
 export async function confirmClaimAction(formData) {
   const { user, t, claim, error } = await loadPending(formData);
   if (error) return { error };
+  // Paid in the meantime (e.g. cash at the desk): confirming would count it twice.
+  if (getPayment(claim)?.status === "paid") return { error: t("claims.errors.paidAlready") };
   const saved = confirmClaim(claim, user.id);
   await audit("claim_confirm", { type: "user", id: claim.student_id }, { group: claim.group_name, month: claim.month, amount: claim.amount });
   revalidatePath("/admin", "layout");

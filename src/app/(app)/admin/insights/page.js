@@ -84,7 +84,7 @@ function AttendanceTab({ t, month }) {
   const low = r.groups.filter((g) => g.rate < LOW).length;
   return (
     <>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label={t("insights.centerRate")} value={pct(r.rate)} />
         <StatCard tone="secondary" label={t("insights.lessons")} value={r.lessons} />
         <StatCard tone="danger" label={t("insights.lowGroups")} value={low} />

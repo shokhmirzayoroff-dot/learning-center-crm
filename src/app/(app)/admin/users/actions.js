@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { removeStudent } from "@/lib/groups";
 import { getT } from "@/i18n";
 import { canManageRole, STAFF_ROLES } from "@/lib/permissions";
 import { getUser, saveProfileDetails } from "@/lib/users";
@@ -90,6 +91,12 @@ export async function setUserActive(formData) {
   const db = getDb();
   db.prepare("UPDATE users SET is_active = ? WHERE id = ?").run(active, target.id);
   if (!active) db.prepare("DELETE FROM sessions WHERE user_id = ?").run(target.id);
+  // A deactivated student has left the center: free their seats in groups
+  // (logged as "left"), so teachers no longer see them in attendance.
+  if (!active && target.role === "student") {
+    const groupIds = db.prepare("SELECT group_id FROM group_students WHERE student_id = ?").pluck().all(target.id);
+    for (const groupId of groupIds) removeStudent(groupId, target.id, "left");
+  }
   await audit(active ? "user_activate" : "user_deactivate", { type: "user", id: target.id });
 
   revalidatePath("/admin/users", "layout");

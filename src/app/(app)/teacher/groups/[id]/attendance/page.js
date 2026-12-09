@@ -37,7 +37,7 @@ export default async function AttendancePage({ params, searchParams }) {
           <form className="flex flex-wrap items-end gap-2">
             <label className="text-sm font-medium text-fg">
               {t("teacher.attendance.date")}
-              <input type="date" name="date" defaultValue={date} className={`${inputClass} mt-1`} />
+              <input type="date" name="date" defaultValue={date} max={today()} className={`${inputClass} mt-1`} />
             </label>
             <button type="submit" className="rounded-lg border border-primary/30 bg-surface px-4 py-2 font-medium text-primary hover:bg-primary-soft">
               {t("teacher.attendance.show")}

@@ -291,6 +291,10 @@ const en = {
     homeTitle: "{count} online payments to check",
     homeHint: "Students sent payments from the app",
     errors: {
+      paid: "This month is already paid.",
+      tooMuch: "You can send at most {max} UZS for this month.",
+      future: "You can't send a payment for months after next month.",
+      paidAlready: "This month is already paid. Check it and reject this payment.",
       group: "Choose your group.",
       month: "Choose the month.",
       amount: "Enter the amount you paid.",
@@ -311,6 +315,7 @@ const en = {
     badge: "refunded {amount}",
     reportTitle: "Refunds ({count})",
     errors: {
+      locked: "Money was refunded from this payment ({refunded} UZS). The amount can't go below that or become a debt.",
       reason: "Write the reason (up to 200 characters).",
       notPaid: "Only a paid month can be refunded.",
       tooMuch: "That is more than was paid (minus earlier refunds).",
@@ -613,6 +618,7 @@ const en = {
     role: "Role",
     roleFixed: "The role cannot be changed after the account is created.",
     created: "User created.",
+    deactivateHint: "Deactivating also removes the student from all groups (recorded as \"left\").",
     deactivated: "User deactivated. They can no longer log in.",
     activated: "User activated.",
     errors: {
@@ -665,6 +671,7 @@ const en = {
     noAvailableStudents: "All active students are already in this group.",
     created: "Group created.",
     errors: {
+      inTarget: "The student is already in that group.",
       room: "Room name is too long (up to 50 characters).",
       capacity: "Max students must be from 1 to 500.",
       dates: "The end date is before the start date.",
@@ -736,6 +743,7 @@ const en = {
       topicLabel: "Topic: {topic}",
     },
     errors: {
+      future: "Attendance can't be taken for a future day.",
       fileSize: "The file is larger than 5 MB.",
       fileType: "This file type is not accepted (PDF, picture, Word, Excel, PowerPoint).",
       title: "Enter a title (up to 200 characters).",
