@@ -18,6 +18,11 @@ export function listUsers({ roles, q, role, status }) {
     where.push("is_active = ?");
     args.push(status === "active" ? 1 : 0);
   }
+  // Students / teachers without the required address or parent phone (see missingDetails).
+  if (status === "incomplete") {
+    where.push(`is_active = 1 AND ((role IN ('student', 'teacher') AND COALESCE(address, '') = '')
+      OR (role = 'student' AND COALESCE(father_phone, '') = '' AND COALESCE(mother_phone, '') = ''))`);
+  }
   if (q) {
     where.push("(full_name LIKE ? OR username LIKE ? OR phone LIKE ?)");
     const like = `%${q}%`;

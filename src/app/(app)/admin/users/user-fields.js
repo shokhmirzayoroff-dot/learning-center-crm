@@ -32,7 +32,7 @@ export default function UserFields({ t, user, roles, defaultRole }) {
           <div className="py-2">{t(`roles.${user.role}`)}</div>
         </Field>
       )}
-      <ProfileFields t={t} user={user} showParents={isNew ? "maybe" : user.role === "student" ? "yes" : null} />
+      <ProfileFields t={t} user={user} role={isNew ? null : user.role} showParents={isNew ? "maybe" : user.role === "student" ? "yes" : null} />
     </>
   );
 }

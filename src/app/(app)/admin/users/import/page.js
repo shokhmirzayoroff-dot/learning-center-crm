@@ -46,9 +46,9 @@ export default async function ImportUsersPage() {
           <li>{t("import.step3", { max: MAX_IMPORT_ROWS })}</li>
         </ol>
         <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-          {["full_name", "username", "password", "role", "group", "other"].map((key) => (
+          {["full_name", "username", "password", "role", "group", "address", "parents", "other"].map((key) => (
             <div key={key} className="contents">
-              <dt className="font-mono text-xs text-secondary">{key === "other" ? "phone, birth_date, …" : key}</dt>
+              <dt className="font-mono text-xs text-secondary">{{ other: "phone, birth_date", parents: "father_phone, mother_phone" }[key] ?? key}</dt>
               <dd className="text-muted">{t(`import.columns.${key}`)}</dd>
             </div>
           ))}

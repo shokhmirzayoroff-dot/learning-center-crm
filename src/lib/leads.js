@@ -72,13 +72,13 @@ export function updateLead(id, v) {
 // Makes the lead a student: new student account (name and phone from the lead),
 // added to the group if one is chosen, lead marked "won". Returns the student id.
 // Throws SQLITE_CONSTRAINT_UNIQUE when the username is taken.
-export function convertLead(lead, { username, password, groupId }) {
+export function convertLead(lead, { username, password, groupId, details }) {
   const db = getDb();
   return db.transaction(() => {
     const studentId = db
       .prepare("INSERT INTO users (full_name, username, password_hash, role) VALUES (?, ?, ?, 'student')")
       .run(lead.full_name, username, bcrypt.hashSync(password, 10)).lastInsertRowid;
-    saveProfileDetails(studentId, { phone: lead.phone, birth_date: null, address: null, father_phone: null, mother_phone: null });
+    saveProfileDetails(studentId, { ...details, phone: lead.phone });
     if (groupId) addStudent(groupId, studentId);
     db.prepare(
       "UPDATE leads SET status = 'won', student_id = ?, group_id = COALESCE(?, group_id), updated_at = datetime('now') WHERE id = ?",

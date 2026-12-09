@@ -4,6 +4,7 @@ import { getT } from "@/i18n";
 import { canManageRole, STAFF_ROLES } from "@/lib/permissions";
 import { getUser } from "@/lib/users";
 import { toId } from "@/lib/format";
+import { missingDetails } from "@/lib/validation";
 import ActionForm from "@/components/action-form";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import PhotoForm from "@/components/photo-form";
@@ -23,6 +24,7 @@ export default async function EditUserPage({ params, searchParams }) {
   if (!user || !canManageRole(actor.role, user.role)) notFound();
 
   const justCreated = (await searchParams).created === "1";
+  const missing = missingDetails(user);
 
   return (
     <div className={`space-y-4 ${user.role === "student" ? "max-w-4xl" : "max-w-2xl"}`}>
@@ -32,6 +34,11 @@ export default async function EditUserPage({ params, searchParams }) {
         <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{t("users.created")}</p>
       )}
 
+      {missing.length > 0 && (
+        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+          {t("users.missingStaff", { list: missing.map((m) => t(`users.missing.${m}`)).join(", ") })}
+        </p>
+      )}
       {user.role === "student" && <StudentCard t={t} user={user} />}
 
       <Card title={t("profile.photo")} tone="secondary">

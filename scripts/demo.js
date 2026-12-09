@@ -151,7 +151,10 @@ db.transaction(() => {
   for (let i = 1; i <= COUNTS.admins; i++) user("admin", `admin${i}`);
   const teachers = [];
   for (let i = 1; i <= COUNTS.teachers; i++) {
-    teachers.push(user("teacher", `teacher${String(i).padStart(2, "0")}`, { birth: `19${between(75, 99)}-0${between(1, 9)}-1${between(0, 9)}` }));
+    teachers.push(user("teacher", `teacher${String(i).padStart(2, "0")}`, {
+      birth: `19${between(75, 99)}-0${between(1, 9)}-1${between(0, 9)}`,
+      address: `Toshkent, ${pick(STREETS)} ko'chasi, ${between(1, 120)}-uy`,
+    }));
   }
 
   // Groups: each teacher leads two.
@@ -168,12 +171,18 @@ db.transaction(() => {
   }
 
   // Students: most attend one group, every fourth one attends two.
-  const student = (i) => user("student", `student${String(i).padStart(4, "0")}`, {
-    birth: `20${between(5, 14).toString().padStart(2, "0")}-${String(between(1, 12)).padStart(2, "0")}-${String(between(1, 28)).padStart(2, "0")}`,
-    address: `Toshkent, ${pick(STREETS)} ko'chasi, ${between(1, 120)}-uy`,
-    father: chance(0.8) ? phone() : null,
-    mother: chance(0.9) ? phone() : null,
-  });
+  // Address and at least one parent's phone are required; every 150th student is an old
+  // record without them, to show the "missing info" hint.
+  const student = (i) => {
+    const father = chance(0.8) ? phone() : null;
+    const old = i % 150 === 0;
+    return user("student", `student${String(i).padStart(4, "0")}`, {
+      birth: `20${between(5, 14).toString().padStart(2, "0")}-${String(between(1, 12)).padStart(2, "0")}-${String(between(1, 28)).padStart(2, "0")}`,
+      address: old ? null : `Toshkent, ${pick(STREETS)} ko'chasi, ${between(1, 120)}-uy`,
+      father: old ? null : father,
+      mother: old ? null : !father || chance(0.9) ? phone() : null,
+    });
+  };
   // About half the students were already there when the history starts; the rest joined later.
   const joinDate = () => `${shiftMonth(month, chance(0.5) ? -(MONTHS - 1) : -between(0, MONTHS - 2))}-${String(between(1, 25)).padStart(2, "0")}`;
 
