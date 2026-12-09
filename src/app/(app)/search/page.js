@@ -130,15 +130,15 @@ export default async function SearchPage({ searchParams }) {
             ["lessons", r.lessons, (l, i) => (
               <Row
                 key={i}
-                href={`${home}#schedule`}
+                href={"/student/schedule"}
                 left={<Tile icon="calendar" tone="bg-secondary-soft text-secondary" />}
                 title={`${t(`weekdays.${l.weekday}`)} · ${l.start_time}–${l.end_time}`}
                 subtitle={l.group_name}
               />
             )],
-            ["homeworks", r.homeworks, (h) => homeworkRow(h, `${home}#homeworks`)],
-            ["grades", r.grades, (g, i) => gradeRow(g, i, `${home}#grades`)],
-            ["payments", r.payments, (pm, i) => paymentRow(pm, i, `${home}#payments`)],
+            ["homeworks", r.homeworks, (h) => homeworkRow(h, "/student/homeworks")],
+            ["grades", r.grades, (g, i) => gradeRow(g, i, "/student/grades")],
+            ["payments", r.payments, (pm, i) => paymentRow(pm, i, "/student/payments")],
           ];
 
   return (

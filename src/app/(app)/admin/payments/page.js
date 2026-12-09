@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
 import { listGroups } from "@/lib/groups";
-import { paymentSheet } from "@/lib/payments";
+import { dueDate, paymentSheet } from "@/lib/payments";
 import { pickMonth, today } from "@/lib/dates";
 import { formatMoney, toId } from "@/lib/format";
 import { PAYMENT_METHODS } from "@/lib/validation";
@@ -15,8 +15,8 @@ import Pager, { pagerLabels } from "@/components/pager";
 import { paginate } from "@/lib/paging";
 import { savePaymentAction } from "./actions";
 
-const ROW_TONE = { paid: "border-success", debt: "border-danger" };
-const BADGE = { paid: "bg-success-soft text-success", debt: "bg-danger-soft text-danger" };
+const ROW_TONE = { paid: "border-success", debt: "border-danger", pending: "border-accent" };
+const BADGE = { paid: "bg-success-soft text-success", debt: "bg-danger-soft text-danger", pending: "bg-accent-soft text-accent" };
 
 export async function generateMetadata() {
   const t = await getT();
@@ -31,7 +31,7 @@ export default async function PaymentsPage({ searchParams }) {
 
   const month = pickMonth(params.month);
   const groupId = groups.some((g) => g.id === toId(params.group)) ? toId(params.group) : null;
-  const status = ["paid", "debt"].includes(params.status) ? params.status : "";
+  const status = ["paid", "pending", "debt"].includes(params.status) ? params.status : "";
   const method = PAYMENT_METHODS.includes(params.method) ? params.method : "";
   const q = String(params.q ?? "").trim();
   const needle = q.toLowerCase();
@@ -67,6 +67,7 @@ export default async function PaymentsPage({ searchParams }) {
           <select name="status" defaultValue={status} className={inputClass}>
             <option value="">{t("common.all")}</option>
             <option value="paid">{t("payments.paid")}</option>
+            <option value="pending">{t("payments.pending")}</option>
             <option value="debt">{t("payments.debt")}</option>
           </select>
         </label>
@@ -84,8 +85,8 @@ export default async function PaymentsPage({ searchParams }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard tone="secondary" label={t("payments.collected")} value={formatMoney(sum("paid"))} />
         <StatCard tone="danger" label={t("payments.debtAmount")} value={formatMoney(sum("debt"))} />
-        <StatCard label={t("payments.paidCount")} value={count("paid")} />
-        <StatCard tone="accent" label={t("payments.debtCount")} value={count("debt")} />
+        <StatCard tone="accent" label={t("payments.pendingAmount", { date: dueDate(month) })} value={formatMoney(sum("pending"))} />
+        <StatCard label={t("payments.counts")} value={`${count("paid")} / ${count("pending")} / ${count("debt")}`} />
       </div>
 
       {rows.length === 0 ? (
@@ -109,7 +110,7 @@ export default async function PaymentsPage({ searchParams }) {
                   </div>
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[r.status]}`}>
-                  {r.payment_id ? t(`payments.${r.status}`) : t("payments.notRecorded")}
+                  {r.payment_id ? t(`payments.${r.status}`) : r.status === "pending" ? t("payments.pendingUntil", { date: dueDate(month) }) : t("payments.overdue")}
                   {r.status === "paid" && r.paid_at && ` · ${r.paid_at}`}
                   {r.status === "paid" && r.method && ` · ${t(`payments.methods.${r.method}`)}`}
                 </span>
