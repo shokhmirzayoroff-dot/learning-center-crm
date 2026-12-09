@@ -167,7 +167,7 @@ export function readPaymentForm(formData) {
 }
 
 export const LEAD_STATUS_LIST = ["new", "contacted", "trial", "won", "lost"];
-export const LEAD_SOURCE_LIST = ["instagram", "telegram", "friend", "banner", "walk_in", "call", "other"];
+export const LEAD_SOURCE_LIST = ["instagram", "telegram", "friend", "banner", "walk_in", "call", "app", "website", "other"];
 
 // A lead (possible student). group_id is checked against real groups by the action.
 export function readLeadForm(formData) {
@@ -270,5 +270,87 @@ export function readBonusForm(formData) {
   if (!values.student_id) return { errorKey: "teacher.errors.student" };
   if (!Number.isInteger(values.points) || values.points === 0 || Math.abs(values.points) > 100) return { errorKey: "rewards.errors.bonus" };
   if (!values.reason || values.reason.length > 200) return { errorKey: "rewards.errors.reason" };
+  return { values };
+}
+
+// ---- Banners and events ----
+
+const PROMO_KIND_LIST = ["ad", "new_group", "offer"];
+const PROMO_THEME_LIST = ["indigo", "teal", "amber", "rose", "violet"];
+const PROMO_ART_LIST = ["spark", "book", "trophy", "gift", "megaphone", "star", "rocket", "globe"];
+
+// An app path ("/student/rewards") or an https:// address; null when empty.
+function readLink(value) {
+  if (!value) return { link: null };
+  if (/^\/(?!\/)[^\s]*$/.test(value) || /^https:\/\/[^\s]+$/.test(value)) return { link: value.slice(0, 300) };
+  return { errorKey: "promos.errors.link" };
+}
+
+export function readPromoForm(formData) {
+  const values = {
+    kind: text(formData, "kind") || "ad",
+    title: text(formData, "title"),
+    subtitle: text(formData, "subtitle") || null,
+    theme: text(formData, "theme") || "indigo",
+    art: text(formData, "art") || "spark",
+    group_id: Number(formData.get("group_id")) || null,
+    link_label: text(formData, "link_label") || null,
+    starts_on: text(formData, "starts_on") || null,
+    ends_on: text(formData, "ends_on") || null,
+    sort: Number(text(formData, "sort") || 0),
+    is_active: formData.get("is_active") ? 1 : 0,
+  };
+  if (!PROMO_KIND_LIST.includes(values.kind) || !PROMO_THEME_LIST.includes(values.theme) || !PROMO_ART_LIST.includes(values.art)) {
+    return { errorKey: "common.notFound" };
+  }
+  if (!values.title || values.title.length > 80) return { errorKey: "promos.errors.title" };
+  if (values.subtitle && values.subtitle.length > 160) return { errorKey: "promos.errors.subtitle" };
+  if (values.kind === "new_group" && !values.group_id) return { errorKey: "promos.errors.group" };
+  if (values.kind !== "new_group") values.group_id = null;
+  const { link, errorKey } = readLink(text(formData, "link_url"));
+  if (errorKey) return { errorKey };
+  values.link_url = link;
+  if (values.link_label && values.link_label.length > 30) return { errorKey: "promos.errors.linkLabel" };
+  for (const d of [values.starts_on, values.ends_on]) if (d && !isValidDate(d)) return { errorKey: "teacher.errors.date" };
+  if (values.starts_on && values.ends_on && values.ends_on < values.starts_on) return { errorKey: "groups.errors.dates" };
+  if (!Number.isInteger(values.sort) || values.sort < 0 || values.sort > 999) values.sort = 0;
+  return { values };
+}
+
+export function readEventForm(formData) {
+  const capacity = text(formData, "capacity");
+  const values = {
+    kind: text(formData, "kind") || "event",
+    title: text(formData, "title"),
+    description: text(formData, "description") || null,
+    date: text(formData, "date"),
+    time: text(formData, "time"),
+    place: text(formData, "place") || null,
+    capacity: capacity === "" ? null : Number(capacity),
+    is_public: formData.get("is_public") ? 1 : 0,
+    is_active: formData.get("is_active") ? 1 : 0,
+  };
+  if (!["event", "free_lesson"].includes(values.kind)) return { errorKey: "common.notFound" };
+  if (!values.title || values.title.length > 80) return { errorKey: "promos.errors.title" };
+  if (values.description && values.description.length > 600) return { errorKey: "events.errors.description" };
+  if (!isValidDate(values.date) || !TIME_RE.test(values.time)) return { errorKey: "events.errors.when" };
+  if (values.place && values.place.length > 120) return { errorKey: "events.errors.place" };
+  if (values.capacity !== null && (!Number.isInteger(values.capacity) || values.capacity < 1 || values.capacity > 10000)) {
+    return { errorKey: "events.errors.capacity" };
+  }
+  values.starts_at = `${values.date} ${values.time}`;
+  return { values };
+}
+
+// Name + phone from the public site (sign-up for an event, or the contact form).
+export function readContactForm(formData) {
+  const values = {
+    full_name: text(formData, "full_name"),
+    phone: text(formData, "phone"),
+    note: text(formData, "note") || null,
+  };
+  if (!values.full_name || values.full_name.length > 100) return { errorKey: "site.errors.name" };
+  if (!PHONE_RE.test(values.phone)) return { errorKey: "site.errors.phone" };
+  if (values.note && values.note.length > 500) return { errorKey: "site.errors.note" };
   return { values };
 }
