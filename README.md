@@ -121,7 +121,8 @@ receipts, homework files, backups) is in `/app/data`, so that folder must be a
      "Backups"), `VAPID_SUBJECT=mailto:you@example.com`.
    `DATABASE_PATH`, `UPLOADS_DIR`, `BACKUP_DIR` and `APP_TIMEZONE` are already
    set in the Dockerfile. `PORT` is set by Railway.
-4. **Right-click the service → Attach volume →** mount path **`/app/data`**.
+4. **Add a volume:** press `Ctrl/⌘ K` (or right-click the project canvas) →
+   create a volume → choose this service → mount path **`/app/data`**.
    (Without it, all data is lost on every deploy.)
 5. **Settings → Networking → Generate Domain.** You get an
    `https://<name>.up.railway.app` address with HTTPS (needed for phone push
