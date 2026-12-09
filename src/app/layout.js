@@ -2,6 +2,7 @@ import "./globals.css";
 import { getLocale, getT } from "@/i18n";
 import { getTheme } from "@/lib/theme";
 import ServiceWorker from "@/components/service-worker";
+import Splash, { SPLASH_SCRIPT } from "@/components/splash";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -16,16 +17,24 @@ export async function generateMetadata() {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
+  // Use the whole phone screen (behind the notch); pages add safe-area padding.
+  viewportFit: "cover",
   themeColor: "#4f46e5",
 };
 
 export default async function RootLayout({ children }) {
   const locale = await getLocale();
   const theme = await getTheme();
+  const t = await getT();
 
   return (
-    <html lang={locale} data-theme={theme} className="h-full antialiased">
+    // suppressHydrationWarning: the splash script may add data-splash before React loads.
+    <html lang={locale} data-theme={theme} className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col bg-bg text-fg">
+        <Splash name={t("appName")} />
         {children}
         <ServiceWorker />
       </body>

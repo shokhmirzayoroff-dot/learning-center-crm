@@ -1,12 +1,11 @@
 import Link from "next/link";
+import LogoMark from "./logo-mark";
 
-// Logo mark (three theme colours) + app name.
+// Logo mark + app name (header).
 export default function Brand({ href, name }) {
   const content = (
     <span className="flex items-center gap-2 font-semibold">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary via-secondary to-accent text-sm font-bold text-on-primary" aria-hidden="true">
-        C
-      </span>
+      <LogoMark size="sm" />
       <span className="truncate">{name}</span>
     </span>
   );

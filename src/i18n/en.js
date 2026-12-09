@@ -7,6 +7,13 @@ const en = {
     student: "Student",
   },
   login: {
+    welcome: "Welcome!",
+    tagline: "Groups, attendance, grades and payments in one place.",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    usernamePlaceholder: "Your username",
+    passwordPlaceholder: "Your password",
+    forgot: "Forgot your password? Ask your administrator.",
     title: "Sign in",
     subtitle: "Sign in with the account given by your administrator.",
     username: "Username",

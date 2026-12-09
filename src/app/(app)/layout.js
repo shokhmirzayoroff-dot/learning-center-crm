@@ -24,7 +24,7 @@ export default async function AppLayout({ children }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
         <div className="h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <Brand href={home} name={t("appName")} />
@@ -76,7 +76,7 @@ export default async function AppLayout({ children }) {
           ]}
         />
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</main>
     </div>
   );
 }

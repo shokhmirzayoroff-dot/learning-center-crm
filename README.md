@@ -16,12 +16,16 @@ No ORM: plain SQL.
   notified when a payment is received.
 - Student dashboard: groups, schedule, attendance, homework, grades, payments.
 - Profiles with photos. Uzbek (default), English and Russian. Light and dark theme.
-- Installable app (PWA) on Android, iOS and desktop.
+- Installable app (PWA) on Android, iOS and desktop, plus native Android / iOS
+  apps (Capacitor) for Google Play and the App Store.
+- Animated start screen and phone-first login screen.
 
 ## Requirements
 
 - Node.js 22.9 or newer (`node -v`)
 - npm (comes with Node.js)
+
+> **On Windows?** See [Run on Windows (step by step)](#run-on-windows-step-by-step) first.
 
 ## 1. Install
 
@@ -68,6 +72,7 @@ All variables:
 | `SUPER_ADMIN_FULL_NAME` | no       | Display name. Default: `Super Admin`                       |
 | `UPLOADS_DIR`           | no       | Folder for uploaded files. Default: `data/uploads`         |
 | `APP_TIMEZONE`          | no       | Time zone for "today" and the current month. Default: `Asia/Tashkent` |
+| `APP_SERVER_URL`        | phone apps | Hosted site address the Android / iOS app opens, e.g. `https://crm.example.uz` |
 | `SESSION_COOKIE_SECURE` | no       | `true`/`false`. Default: `true` only when `NODE_ENV=production`. Set `false` if you run `npm start` over plain `http://` (not localhost). |
 
 ## 3. Run locally
@@ -96,6 +101,48 @@ npm start          # port 3000; use PORT=8080 npm start for another port
 - After `git pull`, run `npm install && npm run build` and restart.
   New migrations are applied on start.
 
+## Run on Windows (step by step)
+
+1. **Install Node.js with the installer, not the zip.** Download the
+   **LTS** `.msi` from <https://nodejs.org> (Windows Installer, 64-bit) and
+   click *Next* through it. The installer adds `node` and `npm` to `PATH`
+   for you. (The `.zip` version does not, which causes
+   `'node' is not recognized` / `'npm' is not recognized` errors.)
+   If you already unpacked a zip, delete that folder to avoid two versions.
+2. **Close every terminal and open a new one** (PowerShell or *Command
+   Prompt*), so it sees the new `PATH`. Check:
+   ```powershell
+   node -v    # v22.x or newer
+   npm -v
+   ```
+3. **Get the code.** Either install Git from <https://git-scm.com> and run
+   `git clone https://github.com/shokhmirzayoroff-dot/learning-center-crm.git`,
+   or on GitHub click *Code → Download ZIP* and unpack it. Then go into the folder:
+   ```powershell
+   cd C:\path\to\learning-center-crm
+   ```
+4. **Install packages:** `npm install`
+   (if it fails while building `better-sqlite3`, check `node -v` is 22.9 or
+   newer and run it again; old Node versions are the usual cause).
+5. **Create `.env.local`:**
+   ```powershell
+   copy .env.example .env.local
+   notepad .env.local
+   ```
+   Set `SUPER_ADMIN_USERNAME` and `SUPER_ADMIN_PASSWORD`, save, close.
+6. **Start:** `npm run dev`, then open <http://localhost:3000> and log in
+   with the username and password from `.env.local`.
+   Stop the server with `Ctrl + C`.
+
+Common problems:
+
+| Problem | Fix |
+| ------- | --- |
+| `'npm' is not recognized` | Node is not on `PATH`: install the `.msi` (step 1) and open a **new** terminal. |
+| PowerShell: `running scripts is disabled on this system` | Run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use *Command Prompt* (`cmd`) instead. |
+| `Port 3000 is already in use` | Another server is running: close that terminal, or start on another port with `npm run dev -- -p 3001`. |
+| Login says wrong password after editing `.env.local` | The super admin is created only once. Delete the `data` folder (this deletes all data) and start again. |
+
 ## Install as an app (PWA)
 
 On the deployed HTTPS site (or `http://localhost` with `npm start`):
@@ -111,6 +158,87 @@ production only). The service worker caches only static files, never
 private pages, and shows `public/offline.html` without internet. It already
 handles `push` events, so web push can be added later in `notify()`
 (`src/lib/notifications.js`).
+
+## Phone apps (Android / iOS)
+
+The same website also ships as a real app for Google Play and the App
+Store, made with [Capacitor](https://capacitorjs.com). The app is a thin
+native shell that opens your **hosted** site, so:
+
+- one codebase; every update to the server reaches all phones at once
+  (no store update needed);
+- the app needs a server on the internet with HTTPS first (see
+  [4. Production](#4-production)). Put its address in `.env.local`:
+  ```ini
+  APP_SERVER_URL=https://crm.example.uz
+  ```
+  For a quick test on your own phone, use your computer's local address on
+  the same Wi-Fi, e.g. `APP_SERVER_URL=http://192.168.1.10:3000` (the *Network* address
+  `npm run dev` prints; set `SESSION_COOKIE_SECURE=false`).
+
+**Android** (Windows, macOS or Linux): install
+[Android Studio](https://developer.android.com/studio), then
+
+```bash
+npm run app:android
+```
+
+This writes `capacitor.config.json`, creates the `android/` project the
+first time, syncs it and opens Android Studio. Press **Run ▶** to start it
+on a phone (USB debugging) or emulator. For Google Play: *Build → Generate
+Signed App Bundle* → upload the `.aab` in the Play Console.
+
+**iOS** (needs a Mac with Xcode and an Apple Developer account):
+
+```bash
+npm run app:ios
+```
+
+Opens Xcode: choose your team under *Signing*, press **Run ▶**, then
+*Product → Archive* to upload to App Store Connect.
+
+Notes:
+
+- `android/`, `ios/` and `capacitor.config.json` are generated on your
+  computer (they are in `.gitignore`). Run the command again after changing
+  `APP_SERVER_URL` or the brand.
+- Without internet the app shows `mobile/www/index.html`.
+- **App icon:** `mobile/icon-only.png` (made by `node scripts/make-icons.cjs`).
+  Set it in Android Studio (*New → Image Asset*) and Xcode (*AppIcon*), or
+  run `npx @capacitor/assets generate --assetPath mobile` once.
+- Apple may reject apps that only show a website; the app already looks
+  and works like a native app (own start screen, login, offline screen),
+  but adding phone features such as push notifications later makes
+  approval easier.
+
+## Brand (logo text, app name)
+
+Everything is in **`src/config/brand.js`**:
+
+```js
+mark: "LC",              // logo text: header, splash, login, icons
+appName: "LC",           // name under the phone icon
+fullName: "LC Learning Center",
+appId: "uz.lc.crm",      // store id: never change after publishing
+splashColor: "#4f46e5",
+```
+
+After changing it run `node scripts/make-icons.cjs` (redraws icons) and,
+for the phone apps, `npm run app:android` / `npm run app:ios` again. The
+long app name shown inside the app is `appName` in `src/i18n/{uz,en,ru}.js`.
+
+## Start screen and login
+
+- **Splash** (`src/components/splash.js`, animations in `globals.css`): the
+  logo tile pops in, a teal-amber ring draws around it, the letters rise,
+  then it fades out (about 2.5 s). Shown once per app start (a tiny inline
+  script checks `sessionStorage`), never on every page. Respects the
+  phone's *reduce motion* setting.
+- **Login** (`src/app/login/`): coloured header with the logo and greeting,
+  form in a sheet that slides up, icons in fields, show/hide password,
+  shake on a wrong password. Light/dark and uz/en/ru like the rest.
+- Pages use the full phone screen (`viewport-fit=cover`) with safe-area
+  padding for the notch and home bar.
 
 ## Roles
 
@@ -335,6 +463,9 @@ src/lib/teacher.js    teacher access check and queries
 src/lib/student.js    student dashboard queries
 src/lib/payments.js, reports.js, notifications.js  payments, monthly report, notices
 src/app/manifest.js, public/sw.js  installable app (PWA)
+src/config/brand.js   logo text, app name, store id (one place)
+src/components/splash.js  animated start screen
+scripts/app.js, mobile/  Android / iOS apps (Capacitor)
 src/lib/dates.js      today / current month in the app time zone
 src/lib/validation.js form checks (returns i18n error keys)
 src/components/       shared UI (ActionForm, Field, Card, ...)
