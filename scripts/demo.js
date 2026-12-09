@@ -133,7 +133,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
+    for (const table of ["reward_requests", "rewards", "point_bonuses", "refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -323,6 +323,38 @@ db.transaction(() => {
       .run(c.student_id, c.group_id, month, amount, method, i === 1 ? "Otam to'ladi" : null, at).lastInsertRowid;
     const data = JSON.stringify({ student: c.full_name, group: c.group_name, month, amount, method });
     for (const staff of staffIds) insertNotice.run(staff, "payment_claim", String(id), data, at, null);
+  }
+
+  // Points shop: a few rewards, some extra points from teachers, 3 requests to hand over.
+  const rewardIds = [
+    ["Daftar va ruchka", "Markaz logotipli daftar", 150, 40],
+    ["Futbolka", "Markaz futbolkasi", 600, 15],
+    ["Kinoga chipta", null, 400, null],
+    ["Bir oylik to'lovga 10% chegirma", "Keyingi oy uchun", 1200, null],
+    ["Simsiz quloqchin", null, 2500, 3],
+  ].map(([name, description, cost, stock]) =>
+    db.prepare("INSERT INTO rewards (name, description, cost, stock) VALUES (?, ?, ?, ?)").run(name, description, cost, stock).lastInsertRowid);
+  const insertBonus = db.prepare(
+    "INSERT INTO point_bonuses (student_id, group_id, points, reason, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  const BONUS_REASONS = [[10, "Darsda faol"], [15, "Olimpiadada qatnashdi"], [5, "Uy vazifasini a'lo bajardi"], [-5, "Darsga telefon bilan chalg'idi"]];
+  for (const group of groups) {
+    const teacherId = db.prepare("SELECT teacher_id FROM groups WHERE id = ?").pluck().get(group.id);
+    for (const { id } of group.members) {
+      if (!chance(0.25)) continue;
+      const [pts, reason] = pick(BONUS_REASONS);
+      insertBonus.run(id, group.id, pts, reason, teacherId, `${addDays(now, -between(0, 25))} 15:00:00`);
+    }
+  }
+  const askers = db.prepare("SELECT student_id FROM group_students ORDER BY student_id LIMIT 3 OFFSET 20").pluck().all();
+  for (const [i, studentId] of askers.entries()) {
+    const at = `${now} ${String(9 + i).padStart(2, "0")}:40:00`;
+    const id = db
+      .prepare("INSERT INTO reward_requests (reward_id, student_id, cost, created_at) VALUES (?, ?, 150, ?)")
+      .run(rewardIds[0], studentId, at).lastInsertRowid;
+    db.prepare("UPDATE rewards SET stock = stock - 1 WHERE id = ?").run(rewardIds[0]);
+    const name = db.prepare("SELECT full_name FROM users WHERE id = ?").pluck().get(studentId);
+    for (const staff of staffIds) insertNotice.run(staff, "reward_request", String(id), JSON.stringify({ student: name, text: "Daftar va ruchka" }), at, null);
   }
 
   // One announcement for everybody.

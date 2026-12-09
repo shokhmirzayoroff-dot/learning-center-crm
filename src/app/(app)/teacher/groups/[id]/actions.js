@@ -17,7 +17,8 @@ import {
 import { readHomeworkFile, removeHomeworkFile, storeHomeworkFile } from "@/lib/homework-files";
 import { isValidDate, today, yesterday } from "@/lib/dates";
 import { notify } from "@/lib/notifications";
-import { readGradeForm, readHomeworkForm } from "@/lib/validation";
+import { readBonusForm, readGradeForm, readHomeworkForm } from "@/lib/validation";
+import { addBonus } from "@/lib/points";
 import { toId } from "@/lib/format";
 
 // Every action re-checks that the group belongs to the logged-in teacher.
@@ -166,4 +167,17 @@ export async function deleteGrade(formData) {
   const { group } = await load(formData);
   getDb().prepare("DELETE FROM grades WHERE id = ? AND group_id = ?").run(toId(formData.get("grade_id")), group.id);
   revalidatePath(`${base(group)}/grades`);
+}
+
+// ---- Extra points ----
+
+export async function addBonusAction(formData) {
+  const t = await getT();
+  const { user, group } = await load(formData);
+  const { values, errorKey } = readBonusForm(formData);
+  if (errorKey) return { error: t(errorKey) };
+  if (!isStudentInGroup(group.id, values.student_id)) return { error: t("teacher.errors.student") };
+  addBonus({ studentId: values.student_id, groupId: group.id, points: values.points, reason: values.reason, createdBy: user.id });
+  revalidatePath(`${base(group)}/rating`);
+  return { message: t("rewards.bonusSaved") };
 }

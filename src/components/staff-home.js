@@ -11,6 +11,7 @@ import SetupSteps from "@/components/setup-steps";
 import IncomeChart from "@/components/income-chart";
 import PushToggle from "@/components/push-toggle";
 import { pendingClaimCount } from "@/lib/claims";
+import { pendingRewardCount } from "@/lib/points";
 import { vapidKeys } from "@/lib/push";
 import { pushLabels } from "@/lib/push-labels";
 import { ActivityFeed, HeroButton, HeroCard, QuickActions, SectionTitle, groupByDay } from "@/components/home";
@@ -22,6 +23,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   const s = monthSummary(month);
   const debtors = topDebtors(month, 5);
   const claims = pendingClaimCount();
+  const rewardRequests = pendingRewardCount();
   const users = countUsersByRole();
   const expected = s.collected + s.debt_amount + s.pending_amount;
   const percent = expected ? Math.round((s.collected / expected) * 100) : 0;
@@ -75,6 +77,21 @@ export default async function StaffHome({ month, basePath, isSuper }) {
           <Icon name="chevronRight" className="h-5 w-5 shrink-0" />
         </Link>
       )}
+      {rewardRequests > 0 && (
+        <Link
+          href="/admin/rewards"
+          className="fade-up flex items-center gap-3 rounded-2xl bg-secondary-soft px-4 py-3 text-secondary ring-1 ring-secondary/30 hover:opacity-90"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-on-primary">
+            <Icon name="gift" className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t("rewards.homeTitle", { count: rewardRequests })}</span>
+            <span className="block text-sm opacity-80">{t("rewards.homeHint")}</span>
+          </span>
+          <Icon name="chevronRight" className="h-5 w-5 shrink-0" />
+        </Link>
+      )}
       <PushToggle variant="card" publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />
 
       <HeroCard>
@@ -102,13 +119,14 @@ export default async function StaffHome({ month, basePath, isSuper }) {
       </HeroCard>
 
       <QuickActions
-        cols="sm:grid-cols-6"
+        cols="sm:grid-cols-7"
         items={[
           { href: "/admin/users/new", label: t("users.new"), icon: "userPlus", tone: "primary" },
           { href: "/admin/leads", label: t("leads.title"), icon: "target", tone: "secondary" },
           { href: "/admin/announcements", label: t("announcements.title"), icon: "megaphone", tone: "accent" },
           { href: `/admin/payments?month=${month}`, label: t("nav.payments"), icon: "wallet", tone: "success" },
           { href: `/admin/payments?month=${month}&status=debt`, label: t("home.debtors"), icon: "alert", tone: "danger" },
+          { href: "/admin/rewards", label: t("rewards.short"), icon: "gift", tone: "secondary" },
           isSuper
             ? { href: "/super-admin/reports", label: t("nav.reports"), icon: "report", tone: "accent" }
             : { href: "/admin/insights", label: t("nav.reports"), icon: "report", tone: "accent" },

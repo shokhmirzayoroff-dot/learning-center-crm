@@ -329,6 +329,21 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Points, rewards, rating and certificates
+
+- **Points** are counted from the records (`src/lib/points.js`, `POINT_RULES`): present 2, late 1,
+  grade 90+/75+/60+ = 10/5/2, a month paid in full by the due day = 20, plus extra points
+  (−100..100 with a reason) that teachers give on the group's **Rating** tab. A changed mark or
+  grade changes the points too.
+- **Rewards shop:** staff add rewards (cost, optional stock) at `/admin/rewards`. A student asks
+  for one on `/student/rewards`; the points are kept aside and staff get a notice. "Handed over"
+  finishes it, "Reject" (with a reason) gives the points and the item back. The student is notified.
+- **Rating:** `/student/rating` shows the month's points in each of the student's groups and the
+  center's top 20; teachers see their group's rating.
+- **Certificate:** `/print/certificate/[groupId]/[studentId]` is a printable A4 landscape
+  certificate (attendance, average grade, teacher, period). Staff open it from the student card,
+  teachers from the rating tab; students see it under "My certificates" after they graduate.
+
 ## Teaching reports
 
 `/admin/insights` (admins and super admin; "Reports" in the menu for admins, a "Teaching reports"
