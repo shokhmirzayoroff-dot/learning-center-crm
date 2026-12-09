@@ -57,6 +57,7 @@ export default async function ProfilePage() {
         <MenuRow href="/profile/personal" icon="user" tone="primary" title={t("profile.personal")} subtitle={t("settings.personalHint")} />
         <MenuRow href="/profile/photo" icon="camera" tone="secondary" title={t("profile.photo")} subtitle={t("settings.photoHint")} />
         <MenuRow href="/profile/security" icon="shield" tone="success" title={t("settings.security")} subtitle={t("settings.securityHint")} />
+        <MenuRow href="/notes" icon="compose" tone="accent" title={t("notes.title")} subtitle={t("notes.navHint")} />
       </MenuGroup>
 
       <MenuGroup title={t("settings.settingsSection")}>

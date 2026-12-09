@@ -545,6 +545,30 @@ payment, last payments, last lessons and last grades
   (cookie `child`).
 - Demo: `parent1` / `demo12345` has two children (student0001, student0002).
 
+## Notes (`/notes`)
+
+Every signed-in user (all roles) has private notes, like the notes app on a phone.
+Nobody else can open them, staff included.
+
+- **Folders:** "All notes", your own folders, and "Recently deleted". Create a folder with the
+  folder button; rename or delete it from the "…" menu inside it. Deleting a folder moves its
+  notes to "Recently deleted".
+- **List:** pinned notes first, then grouped by date (today, yesterday, previous 7 / 30 days,
+  months). Each row shows the title (first line), the next line as a preview, and the time.
+  Search box on every list; "Sort by" (date edited, date created, title) is remembered on the device.
+- **Phones:** swipe a note left for Move / Delete, swipe right to pin, press and hold for all
+  actions. On a computer use the "…" button.
+- **Editor:** saves by itself while you type. Toolbar: "Aa" (title, heading, subheading, body,
+  bold, italic, underline, strikethrough), checklist (tap the circle to tick), bulleted and
+  numbered lists, and photos. Photos are made smaller on the phone (max 1600 px, JPEG) and
+  stored in `UPLOADS_DIR/notes`, served only to the owner by `/note-image/[id]`.
+- **Recently deleted:** restore or delete forever; notes there are removed for good after 30 days.
+- Note text is cleaned on the server (`cleanNoteHtml` in `src/lib/notes.js`): only simple
+  formatting tags are kept, so a note can never carry scripts, links or outside pictures.
+
+Entry points: "Notes" in the top menu (computer), Profile → Notes, and a quick action on the
+home screens. Tables: `note_folders`, `notes`, `note_images` (migration 020).
+
 ## Sales page (`/site`)
 
 Public page for learning-center owners: features, roles, plans (prices "on

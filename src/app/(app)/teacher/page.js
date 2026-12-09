@@ -56,11 +56,13 @@ export default async function TeacherPage() {
 
       {groupPath && (
         <QuickActions
+          cols="sm:grid-cols-6"
           items={[
             { href: `${groupPath}/attendance`, label: t("home.markAttendance"), icon: "checkAll", tone: "success" },
             { href: `${groupPath}/homeworks`, label: t("home.newHomework"), icon: "book", tone: "primary" },
             { href: `${groupPath}/grades`, label: t("home.putGrades"), icon: "star", tone: "accent" },
             { href: "/teacher#groups", label: t("home.myGroups"), icon: "groups", tone: "secondary" },
+            { href: "/notes", label: t("notes.title"), icon: "compose", tone: "accent" },
             { href: "/search", label: t("common.search"), icon: "search", tone: "muted" },
           ]}
         />
