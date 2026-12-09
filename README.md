@@ -103,6 +103,46 @@ npm start          # port 3000; use PORT=8080 npm start for another port
 - After `git pull`, run `npm install && npm run build` and restart.
   New migrations are applied on start.
 
+## Hosting on Railway (Docker)
+
+The repo has a `Dockerfile` and `railway.json`, so Railway builds and starts the
+app by itself. Everything that must survive a redeploy (database, photos,
+receipts, homework files, backups) is in `/app/data`, so that folder must be a
+**volume**.
+
+1. Create an account at railway.com (the Hobby plan is $5 a month and includes
+   $5 of usage; this app usually fits in it). Connect your GitHub account.
+2. **New Project → Deploy from GitHub repo →** `learning-center-crm`.
+   Railway finds the `Dockerfile` and starts the first build.
+3. In the service: **Variables →** add
+   - `SUPER_ADMIN_USERNAME` = your login (e.g. `superadmin`)
+   - `SUPER_ADMIN_PASSWORD` = a strong password (at least 8 characters)
+   - optional: `PAYMENT_DUE_DAY`, `BACKUP_S3_*` (cloud copy of backups, see
+     "Backups"), `VAPID_SUBJECT=mailto:you@example.com`.
+   `DATABASE_PATH`, `UPLOADS_DIR`, `BACKUP_DIR` and `APP_TIMEZONE` are already
+   set in the Dockerfile. `PORT` is set by Railway.
+4. **Right-click the service → Attach volume →** mount path **`/app/data`**.
+   (Without it, all data is lost on every deploy.)
+5. **Settings → Networking → Generate Domain.** You get an
+   `https://<name>.up.railway.app` address with HTTPS (needed for phone push
+   and installing the app). A custom domain such as `crm.your-center.uz` can be
+   added on the same screen (a CNAME record at your domain seller).
+6. Open the address, sign in as the super admin and change the password in
+   Profile → Security.
+7. Demo data for an exhibition (wipes everything except the super admin):
+   `railway ssh` (Railway CLI) → `npm run demo -- --force`.
+
+Notes:
+- Keep **one** instance (SQLite is a single file; Railway volumes don't allow replicas).
+- Every push to `main` redeploys (a few seconds offline). Migrations run on start.
+- For the phone apps, set `APP_SERVER_URL` to the new address on your computer
+  and run `npm run app:android` / `npm run app:ios` again.
+- Railway also has volume backups; the daily app backup plus `BACKUP_S3_*`
+  keeps a copy outside Railway too.
+- Other hosts: any Docker host works the same way: `docker build -t lc-crm .`
+  then `docker run -p 3000:3000 -v lc-data:/app/data -e SUPER_ADMIN_USERNAME=… -e SUPER_ADMIN_PASSWORD=… lc-crm`,
+  behind an HTTPS proxy (Caddy or nginx).
+
 ## Run on Windows (step by step)
 
 1. **Install Node.js with the installer, not the zip.** Download the
