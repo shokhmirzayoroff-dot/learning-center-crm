@@ -5,10 +5,12 @@
 // e.g. data/backups/crm-2026-12-09.db). Each file is a complete SQLite database:
 // to restore, stop the server and copy it over the database file (see README).
 // Profile photos (UPLOADS_DIR) are separate files and are not in the backup.
+// With BACKUP_S3_* set, each new backup is also uploaded to cloud storage.
 import fs from "node:fs";
 import path from "node:path";
 import { getDb } from "./db/index.js";
 import { today } from "./dates.js";
+import { uploadAndRecord } from "./cloud-backup.js";
 
 export const KEEP_BACKUPS = 30;
 const NAME = /^crm-\d{4}-\d{2}-\d{2}\.db$/;
@@ -57,6 +59,8 @@ export async function createBackup({ force = false } = {}) {
   for (const old of listBackups().slice(KEEP_BACKUPS)) {
     fs.rmSync(path.join(dir, old.name), { force: true });
   }
+  // Off-site copy when cloud storage is set up (see cloud-backup.js).
+  await uploadAndRecord(dir, name);
   return name;
 }
 

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { removeStudent } from "@/lib/groups";
+import { removeFromAllGroups, restoreGroups } from "@/lib/groups";
 import { getT } from "@/i18n";
 import { canManageRole, STAFF_ROLES } from "@/lib/permissions";
 import { getUser, saveProfileDetails } from "@/lib/users";
@@ -93,13 +93,19 @@ export async function setUserActive(formData) {
   if (!active) db.prepare("DELETE FROM sessions WHERE user_id = ?").run(target.id);
   // A deactivated student has left the center: free their seats in groups
   // (logged as "left"), so teachers no longer see them in attendance.
-  if (!active && target.role === "student") {
-    const groupIds = db.prepare("SELECT group_id FROM group_students WHERE student_id = ?").pluck().all(target.id);
-    for (const groupId of groupIds) removeStudent(groupId, target.id, "left");
-  }
-  await audit(active ? "user_activate" : "user_deactivate", { type: "user", id: target.id });
+  // The groups are remembered, so reactivating can put the student back.
+  if (!active && target.role === "student") removeFromAllGroups(target.id);
+  let restored = null;
+  if (active && target.role === "student" && formData.get("restore_groups")) restored = restoreGroups(target);
+  await audit(active ? "user_activate" : "user_deactivate", { type: "user", id: target.id }, restored ? { restored: restored.filter((g) => g.ok).map((g) => g.name) } : null);
 
   revalidatePath("/admin/users", "layout");
+  revalidatePath("/admin/groups", "layout");
+  if (restored) {
+    const back = restored.filter((g) => g.ok).map((g) => g.name).join(", ");
+    const not = restored.filter((g) => !g.ok).map((g) => g.name).join(", ");
+    redirect(`/admin/users/${target.id}?${new URLSearchParams({ restored: back, notRestored: not })}`);
+  }
 }
 
 // Staff can set or remove the photo of a user they manage.

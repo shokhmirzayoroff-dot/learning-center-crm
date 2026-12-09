@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
+import { shiftDate, today, weekdayOf } from "@/lib/dates";
 import { requireUser } from "@/lib/auth";
 import { getGroup } from "@/lib/groups";
 import { toId } from "@/lib/format";
@@ -190,4 +191,31 @@ export function teacherStats(teacherId, date, since) {
     attendancePercent: att.total ? Math.round((att.came / att.total) * 100) : null,
     markedToday: new Set(marked),
   };
+}
+
+// ---- Lesson days ----
+// Attendance is taken only on the group's lesson days (weekdays of its timetable).
+// A group without a timetable accepts any day; a day that already has marks
+// stays editable even if the timetable changed later.
+
+export function lessonWeekdays(groupId) {
+  return getDb().prepare("SELECT DISTINCT weekday FROM group_schedules WHERE group_id = ? ORDER BY weekday").pluck().all(groupId);
+}
+
+export function canTakeAttendance(groupId, date) {
+  const days = lessonWeekdays(groupId);
+  if (days.length === 0 || days.includes(weekdayOf(date))) return true;
+  return !!getDb().prepare("SELECT 1 FROM attendance WHERE group_id = ? AND lesson_date = ? LIMIT 1").get(groupId, date);
+}
+
+// The latest lesson days up to today (newest first), at most `count`, within 5 weeks.
+export function lastLessonDays(groupId, count = 4) {
+  const days = lessonWeekdays(groupId);
+  const list = [];
+  if (days.length === 0) return list;
+  for (let i = 0; i < 35 && list.length < count; i++) {
+    const date = shiftDate(today(), -i);
+    if (days.includes(weekdayOf(date))) list.push(date);
+  }
+  return list;
 }

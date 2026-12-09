@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { canManageRole, STAFF_ROLES } from "@/lib/permissions";
 import { getUser } from "@/lib/users";
+import { groupsToRestore } from "@/lib/groups";
 import { toId } from "@/lib/format";
 import { missingDetails } from "@/lib/validation";
 import ActionForm from "@/components/action-form";
@@ -23,7 +24,9 @@ export default async function EditUserPage({ params, searchParams }) {
   const user = getUser(toId((await params).id));
   if (!user || !canManageRole(actor.role, user.role)) notFound();
 
-  const justCreated = (await searchParams).created === "1";
+  const query = await searchParams;
+  const justCreated = query.created === "1";
+  const toRestore = !user.is_active && user.role === "student" ? groupsToRestore(user) : [];
   const missing = missingDetails(user);
 
   return (
@@ -55,7 +58,7 @@ export default async function EditUserPage({ params, searchParams }) {
       <Card title={t("common.status")} tone="accent">
         <div className="flex items-center justify-between gap-3">
           <StatusBadge active={user.is_active} labels={{ active: t("common.active"), inactive: t("common.inactive") }} />
-          <form action={setUserActive}>
+          <form action={setUserActive} id="active-form">
             <input type="hidden" name="id" value={user.id} />
             <input type="hidden" name="active" value={user.is_active ? "0" : "1"} />
             <button
@@ -69,6 +72,28 @@ export default async function EditUserPage({ params, searchParams }) {
           </form>
         </div>
         {!user.is_active && <p className="mt-2 text-sm text-muted">{t("users.deactivated")}</p>}
+        {toRestore.length > 0 && (
+          <div className="mt-3 rounded-xl bg-soft p-3 text-sm">
+            <label className="flex items-start gap-2 font-medium">
+              <input type="checkbox" name="restore_groups" value="1" form="active-form" defaultChecked={toRestore.some((g) => g.ok)} className="mt-0.5 h-4 w-4" />
+              {t("users.restoreGroups")}
+            </label>
+            <ul className="mt-2 space-y-1 pl-6 text-muted">
+              {toRestore.map((g) => (
+                <li key={g.id}>
+                  {g.name}
+                  {g.why && <span className="text-danger"> · {t(`users.restoreWhy.${g.why}`)}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {query.restored !== undefined && user.is_active && (
+          <p role="status" className="mt-3 rounded-xl bg-success-soft p-3 text-sm text-success">
+            {query.restored ? t("users.restoredTo", { groups: query.restored }) : t("users.restoredNone")}
+            {query.notRestored ? ` ${t("users.notRestored", { groups: query.notRestored })}` : ""}
+          </p>
+        )}
         {!!user.is_active && user.role === "student" && <p className="mt-2 text-sm text-muted">{t("users.deactivateHint")}</p>}
       </Card>
     </div>

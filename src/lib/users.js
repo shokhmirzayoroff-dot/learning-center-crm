@@ -2,7 +2,7 @@ import "server-only";
 import { getDb } from "@/lib/db";
 
 const USER_FIELDS =
-  "id, full_name, phone, username, role, is_active, created_at, photo_path, birth_date, address, father_phone, mother_phone";
+  "id, full_name, phone, username, role, is_active, created_at, photo_path, birth_date, address, father_phone, mother_phone, left_groups";
 
 // List users with optional text search, role and status filters.
 // `roles` limits the result to the roles the current user may manage.

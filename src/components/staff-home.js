@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getT } from "@/i18n";
-import { countUsersByRole, setupSteps } from "@/lib/dashboard";
-import { dueDate, incomeByMonth, monthSummary, recentPayments, topDebtors } from "@/lib/payments";
+import { countUsersByRole, setupSteps, todayTasks } from "@/lib/dashboard";
+import { dueDate, incomeByMonth, isBeforeDue, monthSummary, recentPayments, topDebtors } from "@/lib/payments";
 import { currentMonth, shiftMonth, today, yesterday } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import Avatar from "@/components/avatar";
@@ -10,8 +10,7 @@ import StatCard from "@/components/stat-card";
 import SetupSteps from "@/components/setup-steps";
 import IncomeChart from "@/components/income-chart";
 import PushToggle from "@/components/push-toggle";
-import { pendingClaimCount } from "@/lib/claims";
-import { pendingRewardCount } from "@/lib/points";
+import TodayTasks from "@/components/today-tasks";
 import { vapidKeys } from "@/lib/push";
 import { pushLabels } from "@/lib/push-labels";
 import { ActivityFeed, HeroButton, HeroCard, QuickActions, SectionTitle, groupByDay } from "@/components/home";
@@ -22,8 +21,10 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   const t = await getT();
   const s = monthSummary(month);
   const debtors = topDebtors(month, 5);
-  const claims = pendingClaimCount();
-  const rewardRequests = pendingRewardCount();
+  // Today's tasks; overdue debts are counted for the current month (after its due date).
+  const current = currentMonth();
+  const tasks = todayTasks(today());
+  tasks.debts = isBeforeDue(current) ? 0 : (month === current ? s : monthSummary(current)).debt_count;
   const users = countUsersByRole();
   const expected = s.collected + s.debt_amount + s.pending_amount;
   const percent = expected ? Math.round((s.collected / expected) * 100) : 0;
@@ -62,36 +63,18 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   return (
     <div className="space-y-7">
       <SetupSteps steps={setupSteps()} t={t} />
-      {claims > 0 && (
-        <Link
-          href="/admin/payments/claims"
-          className="fade-up flex items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-accent ring-1 ring-accent/30 hover:opacity-90"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-primary">
-            <Icon name="wallet" className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{t("claims.homeTitle", { count: claims })}</span>
-            <span className="block text-sm opacity-80">{t("claims.homeHint")}</span>
-          </span>
-          <Icon name="chevronRight" className="h-5 w-5 shrink-0" />
-        </Link>
-      )}
-      {rewardRequests > 0 && (
-        <Link
-          href="/admin/rewards"
-          className="fade-up flex items-center gap-3 rounded-2xl bg-secondary-soft px-4 py-3 text-secondary ring-1 ring-secondary/30 hover:opacity-90"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-on-primary">
-            <Icon name="gift" className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{t("rewards.homeTitle", { count: rewardRequests })}</span>
-            <span className="block text-sm opacity-80">{t("rewards.homeHint")}</span>
-          </span>
-          <Icon name="chevronRight" className="h-5 w-5 shrink-0" />
-        </Link>
-      )}
+      <TodayTasks
+        title={t("tasks.title")}
+        doneLabel={t("tasks.done")}
+        tasks={[
+          { key: "claims", count: tasks.claims, href: "/admin/payments/claims", icon: "wallet", tone: "accent", label: t("tasks.claims") },
+          { key: "rewards", count: tasks.rewards, href: "/admin/rewards", icon: "gift", tone: "secondary", label: t("tasks.rewards") },
+          { key: "trials", count: tasks.trialsToday, href: "/admin/leads?status=trial", icon: "calendar", tone: "primary", label: t("tasks.trialsToday") },
+          { key: "leads", count: tasks.newLeads, href: "/admin/leads?status=new", icon: "target", tone: "primary", label: t("tasks.newLeads") },
+          { key: "debts", count: tasks.debts, href: `/admin/payments?month=${current}&status=debt`, icon: "alert", tone: "danger", label: t("tasks.debts") },
+          { key: "incomplete", count: tasks.incomplete, href: "/admin/users?status=incomplete", icon: "user", tone: "muted", label: t("tasks.incomplete") },
+        ]}
+      />
       <PushToggle variant="card" publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />
 
       <HeroCard>

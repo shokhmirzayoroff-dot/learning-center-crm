@@ -34,6 +34,18 @@ export function shiftMonth(month, delta) {
   return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
 }
 
+// Day of the week of a 'YYYY-MM-DD' date: 1 = Monday ... 7 = Sunday.
+export function weekdayOf(date) {
+  return new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
+}
+
+// The date `days` days before (negative) or after a 'YYYY-MM-DD' date.
+export function shiftDate(date, days) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 // Day of the week of today(): 1 = Monday ... 7 = Sunday (same as group_schedules.weekday).
 export function todayWeekday() {
   return new Date(`${today()}T00:00:00Z`).getUTCDay() || 7;

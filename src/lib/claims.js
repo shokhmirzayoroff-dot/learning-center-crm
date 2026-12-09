@@ -7,7 +7,7 @@ import { detectType, MAX_PHOTO_BYTES } from "@/lib/photos";
 import { getPayment } from "@/lib/payments";
 import { notify } from "@/lib/notifications";
 import { recordPayment } from "@/lib/payment-record";
-import { localDateTime } from "@/lib/dates";
+import { localDateTime, shiftMonth } from "@/lib/dates";
 
 // Online payments reported by students (payment_claims). Staff confirm or reject.
 const RECEIPTS_DIR = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.UPLOADS_DIR || "data/uploads", "receipts");
@@ -33,14 +33,35 @@ const SELECT = `
   LEFT JOIN group_students gs ON gs.group_id = c.group_id AND gs.student_id = c.student_id
   LEFT JOIN users d ON d.id = c.decided_by`;
 
-export function hasPendingClaim(studentId, groupId, month) {
-  return !!getDb()
-    .prepare("SELECT 1 FROM payment_claims WHERE student_id = ? AND group_id = ? AND month = ? AND status = 'pending'")
-    .get(studentId, groupId, month);
+// The months one claim covers: [month, month + 1, ...].
+export function claimMonths(claim) {
+  return Array.from({ length: claim.months ?? 1 }, (_, i) => shiftMonth(claim.month, i));
 }
 
-// Saves the claim (and its picture) and tells every active admin / super admin.
-export function createClaim({ studentId, groupId, month, amount, method, note, receipt }, target) {
+// "2026-12" or "2026-12 – 2027-02".
+export function claimMonthLabel(claim) {
+  const list = claimMonths(claim);
+  return list.length === 1 ? list[0] : `${list[0]} – ${list.at(-1)}`;
+}
+
+// For each month: { month, fee, paid (already received), owed }.
+export function monthsOwed(studentId, groupId, months, fee) {
+  return months.map((month) => {
+    const p = getPayment({ student_id: studentId, group_id: groupId, month });
+    const paid = p?.status === "paid" ? fee : p?.status === "partial" ? p.amount : 0;
+    return { month, fee, paid, owed: Math.max(fee - paid, 0) };
+  });
+}
+
+// A pending claim of the same student and group that covers any of these months.
+export function hasPendingClaim(studentId, groupId, months) {
+  const pending = getDb()
+    .prepare("SELECT month, months FROM payment_claims WHERE student_id = ? AND group_id = ? AND status = 'pending'")
+    .all(studentId, groupId);
+  return pending.some((c) => claimMonths(c).some((m) => months.includes(m)));
+}
+
+export function createClaim({ studentId, groupId, month, months = 1, amount, method, note, receipt }, target) {
   let fileName = null;
   if (receipt?.buf) {
     fs.mkdirSync(RECEIPTS_DIR, { recursive: true });
@@ -50,12 +71,12 @@ export function createClaim({ studentId, groupId, month, amount, method, note, r
   const db = getDb();
   const id = db
     .prepare(
-      `INSERT INTO payment_claims (student_id, group_id, month, amount, method, note, receipt)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO payment_claims (student_id, group_id, month, months, amount, method, note, receipt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(studentId, groupId, month, amount, method, note, fileName).lastInsertRowid;
+    .run(studentId, groupId, month, months, amount, method, note, fileName).lastInsertRowid;
   const staff = db.prepare("SELECT id FROM users WHERE role IN ('admin', 'super_admin') AND is_active = 1").pluck().all();
-  const data = { student: target.full_name, group: target.group_name, month, amount, method };
+  const data = { student: target.full_name, group: target.group_name, month: claimMonthLabel({ month, months }), amount, method };
   for (const userId of staff) notify(userId, STAFF_NOTICE, String(id), { data });
   return id;
 }
@@ -86,28 +107,39 @@ function closeStaffNotices(claimId) {
 // Adds the claimed amount to what is already recorded for that month:
 // the month becomes paid when it reaches the fee, partly paid otherwise.
 // The student gets the usual "payment received" / "part payment" notice.
+// Spreads the claimed money over its months in order: each month gets what it
+// still owes (paid, or partial for the last bit). Returns "paid" when every
+// month of the claim ends up paid, else "partial".
 export function confirmClaim(claim, staffId) {
   const db = getDb();
   return db.transaction(() => {
-    const before = getPayment({ student_id: claim.student_id, group_id: claim.group_id, month: claim.month });
-    const already = before && (before.status === "paid" || before.status === "partial") ? before.amount : 0;
-    const total = already + claim.amount;
-    const saved = recordPayment(
-      {
-        student_id: claim.student_id,
-        group_id: claim.group_id,
-        month: claim.month,
-        amount: total,
-        status: total >= claim.monthly_fee ? "paid" : "partial",
-        paid_at: localDateTime(claim.created_at).slice(0, 10), // the day the student paid (local time)
-        method: claim.method,
-        note: before?.note ?? claim.note,
-      },
-      { full_name: claim.full_name, group_name: claim.group_name, monthly_fee: claim.monthly_fee },
-    );
+    let rest = claim.amount;
+    let allPaid = true;
+    for (const m of monthsOwed(claim.student_id, claim.group_id, claimMonths(claim), claim.monthly_fee)) {
+      const take = Math.min(rest, m.owed);
+      rest -= take;
+      if (take > 0) {
+        const before = getPayment({ student_id: claim.student_id, group_id: claim.group_id, month: m.month });
+        const total = m.paid + take;
+        recordPayment(
+          {
+            student_id: claim.student_id,
+            group_id: claim.group_id,
+            month: m.month,
+            amount: total,
+            status: total >= claim.monthly_fee ? "paid" : "partial",
+            paid_at: localDateTime(claim.created_at).slice(0, 10), // the day the student paid (local time)
+            method: claim.method,
+            note: before?.note ?? claim.note,
+          },
+          { full_name: claim.full_name, group_name: claim.group_name, monthly_fee: claim.monthly_fee },
+        );
+      }
+      if (m.paid + take < claim.monthly_fee) allPaid = false;
+    }
     db.prepare("UPDATE payment_claims SET status = 'confirmed', decided_by = ?, decided_at = datetime('now') WHERE id = ?").run(staffId, claim.id);
     closeStaffNotices(claim.id);
-    return saved;
+    return allPaid ? "paid" : "partial";
   })();
 }
 
@@ -119,7 +151,7 @@ export function rejectClaim(claim, staffId, reason) {
     ).run(reason, staffId, claim.id);
     closeStaffNotices(claim.id);
     notify(claim.student_id, "claim_rejected", String(claim.id), {
-      data: { group: claim.group_name, month: claim.month, amount: claim.amount, reason },
+      data: { group: claim.group_name, month: claimMonthLabel(claim), amount: claim.amount, reason },
     });
   })();
 }

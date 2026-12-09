@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
-import { createClaim, hasPendingClaim, readReceipt } from "@/lib/claims";
+import { claimMonths, createClaim, hasPendingClaim, monthsOwed, readReceipt } from "@/lib/claims";
 import { paymentTarget } from "@/lib/payment-record";
-import { getPayment } from "@/lib/payments";
 import { formatMoney } from "@/lib/format";
 import { currentMonth, shiftMonth } from "@/lib/dates";
-import { readClaimForm } from "@/lib/validation";
+import { MAX_CLAIM_MONTHS, readClaimForm } from "@/lib/validation";
 
 // "I paid online": the student reports a payment; staff get a notice to check it.
 export async function sendClaimAction(formData) {
@@ -18,12 +17,13 @@ export async function sendClaimAction(formData) {
   if (errorKey) return { error: t(errorKey) };
   const target = paymentTarget(user.id, values.group_id);
   if (!target) return { error: t("claims.errors.group") };
-  if (values.month > shiftMonth(currentMonth(), 1)) return { error: t("claims.errors.future") };
-  if (hasPendingClaim(user.id, values.group_id, values.month)) return { error: t("claims.errors.pending") };
-  // Not more than is still owed for that month (a paid month can't be paid again).
-  const before = getPayment({ student_id: user.id, group_id: values.group_id, month: values.month });
-  if (before?.status === "paid") return { error: t("claims.errors.paid") };
-  const owed = target.monthly_fee - (before?.status === "partial" ? before.amount : 0);
+  // Paying ahead is fine, but not further than MAX_CLAIM_MONTHS from now.
+  const months = claimMonths(values);
+  if (months.at(-1) > shiftMonth(currentMonth(), MAX_CLAIM_MONTHS)) return { error: t("claims.errors.future", { max: MAX_CLAIM_MONTHS }) };
+  if (hasPendingClaim(user.id, values.group_id, months)) return { error: t("claims.errors.pending") };
+  // Not more than is still owed for those months (a paid month can't be paid again).
+  const owed = monthsOwed(user.id, values.group_id, months, target.monthly_fee).reduce((sum, m) => sum + m.owed, 0);
+  if (owed === 0) return { error: t("claims.errors.paid") };
   if (values.amount > owed) return { error: t("claims.errors.tooMuch", { max: formatMoney(owed) }) };
   const receipt = await readReceipt(formData.get("receipt"));
   if (receipt.errorKey) return { error: t(receipt.errorKey) };

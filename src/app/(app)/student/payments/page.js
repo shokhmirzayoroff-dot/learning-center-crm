@@ -4,8 +4,8 @@ import { currentMonth, localDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { dueDate, isBeforeDue } from "@/lib/payments";
 import { studentGroups, studentPayments } from "@/lib/student";
-import { studentClaims } from "@/lib/claims";
-import { ONLINE_METHODS } from "@/lib/validation";
+import { claimMonthLabel, studentClaims } from "@/lib/claims";
+import { MAX_CLAIM_MONTHS, ONLINE_METHODS } from "@/lib/validation";
 import ActionForm from "@/components/action-form";
 import { Field, inputClass } from "@/components/ui";
 import { sendClaimAction } from "./actions";
@@ -83,6 +83,13 @@ export default async function StudentPaymentsPage({ searchParams }) {
                 <Field label={t("payments.month")} htmlFor="claim_month">
                   <input id="claim_month" name="month" type="month" defaultValue={month} required className={inputClass} />
                 </Field>
+                <Field label={t("claims.months")} hint={t("claims.monthsHint")} htmlFor="claim_months">
+                  <select id="claim_months" name="months" defaultValue="1" className={inputClass}>
+                    {Array.from({ length: MAX_CLAIM_MONTHS }, (_, i) => i + 1).map((n) => (
+                      <option key={n} value={n}>{t("claims.monthsCount", { n })}</option>
+                    ))}
+                  </select>
+                </Field>
                 <Field label={t("claims.amount")} htmlFor="claim_amount">
                   <input id="claim_amount" name="amount" type="number" min="1" required defaultValue={(firstOwed ?? groups[0]).owed || (firstOwed ?? groups[0]).monthly_fee} className={inputClass} />
                 </Field>
@@ -109,7 +116,7 @@ export default async function StudentPaymentsPage({ searchParams }) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
                       <span className="font-medium">{formatMoney(c.amount)}</span>{" "}
-                      <span className="text-muted">· {c.group_name} · {c.month} · {t(`payments.methods.${c.method}`)}</span>
+                      <span className="text-muted">· {c.group_name} · {claimMonthLabel(c)} · {t(`payments.methods.${c.method}`)}</span>
                     </span>
                     <Badge kind={CLAIM_BADGE[c.status]}>{t(`claims.statuses.${c.status}`)}</Badge>
                   </div>

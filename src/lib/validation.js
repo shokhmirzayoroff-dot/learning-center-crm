@@ -221,6 +221,9 @@ export const ONLINE_METHODS = PAYMENT_METHODS.filter((m) => m !== "cash");
 const MAX_AMOUNT = 100_000_000;
 
 // "I paid online" form of a student. Membership in the group is checked by the action.
+// An online payment covers 1 to MAX_CLAIM_MONTHS months in a row.
+export const MAX_CLAIM_MONTHS = 6;
+
 export function readClaimForm(formData) {
   const amount = text(formData, "amount");
   const values = {
@@ -229,8 +232,10 @@ export function readClaimForm(formData) {
     amount: Number(amount),
     method: text(formData, "method"),
     note: text(formData, "note") || null,
+    months: Number(text(formData, "months") || 1),
   };
   if (!values.group_id) return { errorKey: "claims.errors.group" };
+  if (!Number.isInteger(values.months) || values.months < 1 || values.months > MAX_CLAIM_MONTHS) return { errorKey: "claims.errors.months" };
   if (!isValidMonth(values.month)) return { errorKey: "claims.errors.month" };
   if (!Number.isInteger(values.amount) || values.amount <= 0 || values.amount > MAX_AMOUNT) return { errorKey: "claims.errors.amount" };
   if (!ONLINE_METHODS.includes(values.method)) return { errorKey: "payments.errors.method" };
