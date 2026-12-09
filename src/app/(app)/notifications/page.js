@@ -18,8 +18,10 @@ const KINDS = {
   payment_partial: { icon: "wallet", box: "bg-accent-soft text-accent", filter: "payments" },
   payment_reminder: { icon: "alert", box: "bg-accent-soft text-accent", filter: "payments" },
   monthly_report: { icon: "report", box: "bg-accent-soft text-accent", filter: "reports" },
+  announcement: { icon: "megaphone", box: "bg-primary-soft text-primary", filter: "news" },
+  absent: { icon: "calendar", box: "bg-danger-soft text-danger", filter: "lessons" },
 };
-const FILTERS = ["all", "unread", "payments", "reports"];
+const FILTERS = ["all", "unread", "news", "lessons", "payments", "reports"];
 
 // Notification centre: filter tabs with counts, notices grouped by day,
 // unread ones marked with a colour bar and a "New" label.

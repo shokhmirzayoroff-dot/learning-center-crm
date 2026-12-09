@@ -142,3 +142,49 @@ export function readPaymentForm(formData) {
   }
   return { values };
 }
+
+export const LEAD_STATUS_LIST = ["new", "contacted", "trial", "won", "lost"];
+export const LEAD_SOURCE_LIST = ["instagram", "telegram", "friend", "banner", "walk_in", "call", "other"];
+
+// A lead (possible student). group_id is checked against real groups by the action.
+export function readLeadForm(formData) {
+  const values = {
+    full_name: text(formData, "full_name"),
+    phone: text(formData, "phone"),
+    course: text(formData, "course") || null,
+    source: text(formData, "source") || null,
+    status: text(formData, "status") || "new",
+    trial_date: text(formData, "trial_date") || null,
+    group_id: Number(formData.get("group_id")) || null,
+    note: text(formData, "note") || null,
+  };
+  if (!values.full_name || values.full_name.length > 100) return { errorKey: "users.errors.fullName" };
+  if (!PHONE_RE.test(values.phone)) return { errorKey: "users.errors.phone" };
+  if (values.course && values.course.length > 100) return { errorKey: "leads.errors.course" };
+  if (values.source && !LEAD_SOURCE_LIST.includes(values.source)) return { errorKey: "leads.errors.source" };
+  if (!LEAD_STATUS_LIST.includes(values.status)) return { errorKey: "leads.errors.status" };
+  if (values.trial_date && !isValidDate(values.trial_date)) return { errorKey: "teacher.errors.date" };
+  if (values.note && values.note.length > 500) return { errorKey: "leads.errors.note" };
+  return { values };
+}
+
+// Login details for turning a lead into a student.
+export function readConvertForm(formData) {
+  const values = {
+    username: text(formData, "username"),
+    password: String(formData.get("password") ?? ""),
+    group_id: Number(formData.get("group_id")) || null,
+  };
+  if (!USERNAME_RE.test(values.username)) return { errorKey: "users.errors.username" };
+  if (values.password.length < 8) return { errorKey: "users.errors.password" };
+  return { values };
+}
+
+export const ANNOUNCEMENT_MAX = 500;
+
+export function readAnnouncementForm(formData) {
+  const values = { text: text(formData, "text"), group_id: Number(formData.get("group_id")) || null };
+  if (!values.text) return { errorKey: "announcements.errors.empty" };
+  if (values.text.length > ANNOUNCEMENT_MAX) return { errorKey: "announcements.errors.long" };
+  return { values };
+}
