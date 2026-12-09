@@ -684,6 +684,113 @@ const en = {
       child: "This student isn't linked to you as your child.",
     },
   },
+  site: {
+    metaTitle: "LC — CRM for learning centers",
+    signIn: "Sign in",
+    badge: "For learning centers",
+    heroTitle: "Your learning center in one simple app",
+    heroText: "Students, groups, payments, attendance and parents. Admin, teacher, student and parent — each on their own phone.",
+    ctaDemo: "Request a demo",
+    ctaMore: "Features",
+    facts: {
+      languages: "Uzbek, Russian, English",
+      phone: "Phone app",
+      offline: "Daily backups",
+      fast: "Fast with 900+ students",
+    },
+    shots: {
+      admin: "Admin home",
+      student: "Student home",
+      parent: "Parent notifications",
+    },
+    featuresTitle: "Everything a center needs",
+    featuresText: "One system instead of notebooks, spreadsheets and endless calls.",
+    features: {
+      students: {
+        title: "Students and groups",
+        text: "Groups, rooms, timetable, teachers. Move a student to another group in one click.",
+      },
+      payments: {
+        title: "Payments and debts",
+        text: "Monthly fees, discounts, part payments, receipts and refunds. Debtors list ready.",
+      },
+      teaching: {
+        title: "Attendance and grades",
+        text: "Teachers mark attendance, topics, homework and grades from their phone.",
+      },
+      parents: {
+        title: "Parent account",
+        text: "Parents see their child's attendance, grades and payments themselves.",
+      },
+      reminders: {
+        title: "Reminders",
+        text: "Payment due, missed lesson, new homework — straight to the phone screen.",
+      },
+      reports: {
+        title: "Reports",
+        text: "Monthly income, debts, students at risk of leaving, Excel export.",
+      },
+      leads: {
+        title: "New clients",
+        text: "Free-lesson sign-ups, calls and turning a trial into a student.",
+      },
+      points: {
+        title: "Points and rewards",
+        text: "Points for attendance and grades, a reward shop, rating and certificates.",
+      },
+    },
+    rolesTitle: "Everyone has their own space",
+    roles: {
+      admin: "Groups, payments, leads, announcements and reports. Today's tasks on one card.",
+      teacher: "Own groups: attendance, lesson topics, homework, grades and rating.",
+      student: "Timetable, homework, grades, payments, points and online payment receipts.",
+      parent: "Several children, one account. Sees everything, gets the notices.",
+    },
+    pricesTitle: "Plans",
+    pricesText: "The price depends on the size of the center. Demo and setup are free.",
+    priceSoon: "On request",
+    popular: "Popular",
+    plans: {
+      start: {
+        name: "Start",
+        who: "Up to 100 students",
+        items: "All main sections|Phone app|Daily backups",
+      },
+      standard: {
+        name: "Standard",
+        who: "Up to 500 students",
+        items: "Everything in Start|Parent accounts and reminders|Reports and Excel",
+      },
+      pro: {
+        name: "Pro",
+        who: "500+ students, branches",
+        items: "Everything in Standard|Your own logo and name|Personal support",
+      },
+    },
+    contact: {
+      title: "Request a demo",
+      text: "Leave your number — we'll call and show the system using your center as the example.",
+      steps: {
+        one: "You leave a request",
+        two: "A 15-minute online or in-person demo",
+        three: "We move your data over and launch",
+      },
+      name: "Your name",
+      phone: "Phone",
+      center: "Center name and number of students",
+      centerPlaceholder: "E.g. \"Bilim\" center, 250 students",
+      send: "Send",
+      sending: "Sending...",
+      thanks: "Thank you! We'll contact you soon.",
+      course: "LC CRM demo",
+    },
+    errors: {
+      name: "Please enter your name.",
+      phone: "Please enter a valid phone number.",
+      note: "The note is too long.",
+      tooMany: "Too many tries. Please send again a bit later.",
+    },
+  },
   backups: {
     cloudTitle: "Cloud copy",
     cloudOff: "Off. When hosting, set BACKUP_S3_* in .env.local and each daily backup is also uploaded to cloud storage (S3, R2, B2...). See the README.",

@@ -504,6 +504,15 @@ payment, last payments, last lessons and last grades
   (cookie `child`).
 - Demo: `parent1` / `demo12345` has two children (student0001, student0002).
 
+## Sales page (`/site`)
+
+Public page for learning-center owners: features, roles, plans (prices "on
+request" for now — edit `site.plans` in `src/i18n/*.js`) and a "Request a demo"
+form. Each request becomes a new lead (source "website", course "LC CRM demo")
+and appears in the admin's leads and "Today's tasks". A hidden field stops
+simple bots; one address can send 5 requests per 15 minutes. The phone pictures
+are in `public/site/` (screenshots of the demo; replace them freely).
+
 ## Announcements and absence notices
 
 - Admin → **Announcements** (`/admin/announcements`): a message to all active
