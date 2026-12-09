@@ -53,7 +53,7 @@ export default function PromoCarousel({ children, label, interval = 6000 }) {
         className="flex snap-x snap-mandatory overflow-x-auto rounded-3xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map((slide, i) => (
-          <div key={i} aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}`} className="w-full shrink-0 snap-center">
+          <div key={i} aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}`} className="w-full shrink-0 snap-center [&>*]:h-full">
             {slide}
           </div>
         ))}
