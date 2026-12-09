@@ -9,6 +9,7 @@ import {
   attendanceSheet,
   getHomework,
   isStudentInGroup,
+  canTakeAttendance,
   requireTeacherGroup,
   saveAttendance,
   saveGrade,
@@ -56,6 +57,7 @@ export async function saveGroupAttendance(formData) {
   const date = String(formData.get("date") ?? "");
   if (!isValidDate(date)) return { error: t("teacher.errors.date") };
   if (date > today()) return { error: t("teacher.errors.future") };
+  if (!canTakeAttendance(group.id, date)) return { error: t("teacher.errors.noLesson") };
 
   // Only students who are in the group now; each needs a valid status.
   const marks = attendanceSheet(group.id, date).map((s) => ({

@@ -153,3 +153,40 @@ export function conflictIds(lessons) {
   }
   return ids;
 }
+
+// Deactivating a student: takes them out of every group (logged as "left") and
+// remembers those groups in users.left_groups for a later one-click restore.
+export function removeFromAllGroups(studentId) {
+  const db = getDb();
+  db.transaction(() => {
+    const groupIds = db.prepare("SELECT group_id FROM group_students WHERE student_id = ?").pluck().all(studentId);
+    for (const groupId of groupIds) removeStudent(groupId, studentId, "left");
+    db.prepare("UPDATE users SET left_groups = ? WHERE id = ?").run(groupIds.length ? JSON.stringify(groupIds) : null, studentId);
+  })();
+}
+
+// The groups saved by removeFromAllGroups(), with whether each can take the
+// student back now: { id, name, ok, why: null | "full" | "ended" | "missing" }.
+export function groupsToRestore(user) {
+  let ids = [];
+  try {
+    ids = JSON.parse(user.left_groups ?? "[]");
+  } catch {
+    ids = [];
+  }
+  const now = today();
+  return ids.map((id) => {
+    const group = getGroup(id);
+    if (!group) return { id, name: `#${id}`, ok: false, why: "missing" };
+    const why = group.end_date && group.end_date < now ? "ended" : isGroupFull(id) ? "full" : null;
+    return { id, name: group.name, ok: !why, why };
+  });
+}
+
+// Puts a reactivated student back into the saved groups that still have room.
+export function restoreGroups(user) {
+  const list = groupsToRestore(user);
+  for (const g of list) if (g.ok) addStudent(g.id, user.id);
+  getDb().prepare("UPDATE users SET left_groups = NULL WHERE id = ?").run(user.id);
+  return list;
+}

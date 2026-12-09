@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getT } from "@/i18n";
-import { attendanceSheet, getLesson, recentAttendanceDates, requireTeacherGroup } from "@/lib/teacher";
+import { attendanceSheet, canTakeAttendance, getLesson, lastLessonDays, lessonWeekdays, recentAttendanceDates, requireTeacherGroup } from "@/lib/teacher";
 import { isValidDate, today } from "@/lib/dates";
 import ActionForm from "@/components/action-form";
 import { Card, Field, inputClass } from "@/components/ui";
@@ -23,7 +23,11 @@ export default async function AttendancePage({ params, searchParams }) {
   const { group } = await requireTeacherGroup((await params).id);
   const t = await getT();
   const requested = (await searchParams).date;
-  const date = isValidDate(requested) ? requested : today();
+  // Without a chosen date: today, or the latest lesson day when today has no lesson.
+  const lessonDays = lastLessonDays(group.id);
+  const date = isValidDate(requested) ? requested : canTakeAttendance(group.id, today()) ? today() : (lessonDays[0] ?? today());
+  const allowed = date <= today() && canTakeAttendance(group.id, date);
+  const weekdays = lessonWeekdays(group.id);
   const sheet = attendanceSheet(group.id, date);
   const recent = recentAttendanceDates(group.id);
   const lesson = getLesson(group.id, date);
@@ -46,7 +50,25 @@ export default async function AttendancePage({ params, searchParams }) {
         </Card>
 
         <Card>
-          {sheet.length === 0 ? (
+          {!allowed ? (
+            <div className="space-y-3 text-sm">
+              <p role="alert" className="rounded-xl bg-accent-soft px-3 py-2 text-accent">
+                {date > today()
+                  ? t("teacher.errors.future")
+                  : t("teacher.attendance.noLessonDay", { days: weekdays.map((d) => t(`weekdaysShort.${d}`)).join(", ") })}
+              </p>
+              {lessonDays.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-muted">{t("teacher.attendance.lessonDays")}</span>
+                  {lessonDays.map((d) => (
+                    <Link key={d} href={`${base}?date=${d}`} className="rounded-full bg-primary-soft px-3 py-1 font-medium text-primary hover:underline">
+                      {d}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : sheet.length === 0 ? (
             <p className="text-sm text-muted">{t("teacher.addStudentsFirst")}</p>
           ) : (
             // key: another date gives a fresh form with that date's saved values.

@@ -72,6 +72,7 @@ All variables:
 | `SUPER_ADMIN_FULL_NAME` | no       | Display name. Default: `Super Admin`                       |
 | `UPLOADS_DIR`           | no       | Folder for uploaded files. Default: `data/uploads`         |
 | `BACKUP_DIR`            | no       | Folder for daily database backups. Default: `backups` next to the database file (`data/backups`) |
+| `BACKUP_S3_*`           | no       | Cloud copy of each daily backup (S3-compatible storage). Off when not set; see [Backups](#backups) |
 | `APP_TIMEZONE`          | no       | Time zone for "today" and the current month. Default: `Asia/Tashkent` |
 | `APP_SERVER_URL`        | phone apps | Hosted site address the Android / iOS app opens, e.g. `https://crm.example.uz` |
 | `SESSION_COOKIE_SECURE` | no       | `true`/`false`. Default: `true` only when `NODE_ENV=production`. Set `false` if you run `npm start` over plain `http://` (not localhost). |
@@ -484,9 +485,26 @@ payment, last payments, last lessons and last grades
 - Super admin → Profile → **Backups** (`/super-admin/backups`): list of copies,
   **Download**, and **Make a copy now**. `npm run backup` does the same from the
   command line (overwrites today's copy).
-- The copies live on the same server as the app. Download one regularly, or
-  (once the app is hosted) copy the folder to cloud storage, so a lost server
-  does not lose the data too.
+- The copies live on the same server as the app. So that a lost server does not
+  lose the data too, turn on the **cloud copy** once the app is hosted: every new
+  backup is then also uploaded to S3-compatible storage (Amazon S3, Cloudflare R2,
+  Backblaze B2, DigitalOcean Spaces, MinIO). It is off until these are set in
+  `.env.local` (restart the app after changing them):
+
+  ```bash
+  BACKUP_S3_ENDPOINT=https://s3.eu-central-1.amazonaws.com   # R2: https://<account>.r2.cloudflarestorage.com
+  BACKUP_S3_BUCKET=my-center-backups
+  BACKUP_S3_ACCESS_KEY=...
+  BACKUP_S3_SECRET_KEY=...
+  BACKUP_S3_REGION=eu-central-1        # optional, default "auto" (R2); AWS needs the bucket's region
+  BACKUP_S3_PREFIX=crm-backups/        # optional folder in the bucket
+  ```
+
+  Create a private bucket and a key that may only write to it. Files go to
+  `<endpoint>/<bucket>/<prefix>crm-YYYY-MM-DD.db`; set how long they are kept in
+  the storage's own lifecycle rules. The Backups page shows the last upload or
+  its error; a failed upload never touches the local copy. Code:
+  `src/lib/cloud-backup.js` (plain signed PUT, no extra library).
 - Restore: stop the app, copy the backup over `data/crm.db` (delete
   `data/crm.db-wal` and `data/crm.db-shm` if they exist), start the app.
 - Profile photos (`UPLOADS_DIR`) are files, not in the database: back up that

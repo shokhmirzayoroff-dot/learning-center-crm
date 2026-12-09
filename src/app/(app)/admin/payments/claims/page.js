@@ -2,8 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
-import { listClaims, pendingClaimCount } from "@/lib/claims";
-import { getPayment } from "@/lib/payments";
+import { claimMonthLabel, claimMonths, listClaims, monthsOwed, pendingClaimCount } from "@/lib/claims";
 import { localDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { paginate } from "@/lib/paging";
@@ -54,8 +53,8 @@ export default async function ClaimsPage({ searchParams }) {
       ) : (
         <ul className="space-y-3">
           {paging.items.map((c) => {
-            const current = getPayment({ student_id: c.student_id, group_id: c.group_id, month: c.month });
-            const already = current && (current.status === "paid" || current.status === "partial") ? current.amount : 0;
+            const owedMonths = monthsOwed(c.student_id, c.group_id, claimMonths(c), c.monthly_fee);
+            const already = owedMonths.reduce((sum, m) => sum + m.paid, 0);
             return (
               <li key={c.id} className={`rounded-2xl border-l-4 bg-surface p-4 shadow-sm ring-1 ring-line ${c.status === "pending" ? "border-accent" : c.status === "confirmed" ? "border-success" : "border-danger"}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -63,7 +62,7 @@ export default async function ClaimsPage({ searchParams }) {
                     <Avatar user={{ id: c.student_id, full_name: c.full_name, photo_path: c.photo_path }} size="sm" />
                     <div className="min-w-0">
                       <Link href={`/admin/users/${c.student_id}`} className="block truncate font-medium hover:underline">{c.full_name}</Link>
-                      <div className="truncate text-sm text-muted">{c.group_name} · {c.month}{c.phone && ` · ${c.phone}`}</div>
+                      <div className="truncate text-sm text-muted">{c.group_name} · {claimMonthLabel(c)}{c.phone && ` · ${c.phone}`}</div>
                     </div>
                   </div>
                   <div className="text-right">
@@ -76,7 +75,7 @@ export default async function ClaimsPage({ searchParams }) {
                   <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                     <dt className="text-muted">{t("payments.method")}</dt><dd>{t(`payments.methods.${c.method}`)}</dd>
                     <dt className="text-muted">{t("claims.sentAt")}</dt><dd>{localDateTime(c.created_at)}</dd>
-                    <dt className="text-muted">{t("payments.fee")}</dt><dd>{formatMoney(c.monthly_fee)}</dd>
+                    <dt className="text-muted">{t("payments.fee")}</dt><dd>{formatMoney(c.monthly_fee)}{c.months > 1 && ` × ${c.months} = ${formatMoney(c.monthly_fee * c.months)}`}</dd>
                     {c.status === "pending" && (
                       <><dt className="text-muted">{t("claims.alreadyPaid")}</dt><dd>{formatMoney(already)}</dd></>
                     )}

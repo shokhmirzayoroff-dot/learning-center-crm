@@ -1,6 +1,8 @@
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
-import { KEEP_BACKUPS, listBackups } from "@/lib/backup";
+import { KEEP_BACKUPS, backupDir, listBackups } from "@/lib/backup";
+import { cloudConfig, cloudStatus } from "@/lib/cloud-backup";
+import { localDateTime } from "@/lib/dates";
 import { Card, PageHeader } from "@/components/ui";
 import ActionForm from "@/components/action-form";
 import Icon from "@/components/icons";
@@ -21,6 +23,8 @@ export default async function BackupsPage() {
   await requireUser(["super_admin"]);
   const t = await getT();
   const backups = listBackups();
+  const cloud = cloudConfig();
+  const last = cloud ? cloudStatus(backupDir()) : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -39,6 +43,23 @@ export default async function BackupsPage() {
           pendingLabel={t("backups.creating")}
           className="mt-4 space-y-3"
         />
+      </Card>
+
+      <Card tone="accent" title={t("backups.cloudTitle")}>
+        {!cloud ? (
+          <p className="text-sm text-muted">{t("backups.cloudOff")}</p>
+        ) : (
+          <div className="space-y-1 text-sm">
+            <p>{t("backups.cloudOn", { bucket: cloud.bucket })}</p>
+            {!last ? (
+              <p className="text-muted">{t("backups.cloudNone")}</p>
+            ) : last.ok ? (
+              <p className="text-success">{t("backups.cloudOk", { name: last.name, at: localDateTime(last.at.replace("T", " ").slice(0, 19)) })}</p>
+            ) : (
+              <p role="alert" className="text-danger">{t("backups.cloudFailed", { name: last.name, error: last.error })}</p>
+            )}
+          </div>
+        )}
       </Card>
 
       <Card tone="primary" title={t("backups.list", { count: backups.length })}>
