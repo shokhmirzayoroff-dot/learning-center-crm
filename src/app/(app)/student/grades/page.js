@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { studentGrades } from "@/lib/student";
 import { paginate } from "@/lib/paging";
@@ -14,9 +14,9 @@ const average = (list) => Math.round(list.reduce((s, g) => s + g.score, 0) / lis
 
 // Average per group, then every grade, newest first.
 export default async function StudentGradesPage({ searchParams }) {
-  const user = await requireUser(["student"]);
+  const { student } = await requireStudentView();
   const t = await getT();
-  const grades = studentGrades(user.id);
+  const grades = studentGrades(student.id);
   const paging = paginate(grades, (await searchParams).page);
   const byGroup = [...Map.groupBy(grades, (g) => g.group_name)].map(([name, list]) => ({ name, avg: average(list), count: list.length }));
 

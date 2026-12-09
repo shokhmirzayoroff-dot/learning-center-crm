@@ -23,7 +23,7 @@ export function noticeText(t, notice) {
     notice.kind === "payment_reminder" && d.overdue ? "payment_overdue"
     : notice.kind === "announcement" && d.group ? "announcement_group"
     : notice.kind;
-  return t(`notifications.kinds.${key}`, {
+  const text = t(`notifications.kinds.${key}`, {
     month: d.month ?? notice.ref,
     group: d.group,
     amount: d.amount != null && formatMoney(d.amount),
@@ -36,4 +36,6 @@ export function noticeText(t, notice) {
     points: d.points > 0 ? `+${d.points}` : d.points,
     date: d.date,
   });
+  // A parent's copy of their child's notice starts with the child's name.
+  return d.child ? `${d.child}: ${text}` : text;
 }

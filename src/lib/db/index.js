@@ -11,6 +11,11 @@ const SEED_MESSAGES = {
     "[db] SUPER_ADMIN_PASSWORD must be at least 8 characters. super_admin was not created.",
 };
 
+export function phoneKey(value) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits.length >= 7 ? digits.slice(-9) : null;
+}
+
 function openDatabase() {
   const dbPath = path.resolve(
     /*turbopackIgnore: true*/
@@ -23,6 +28,9 @@ function openDatabase() {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");
+  // phone_key('+998 90 123-45-67') = '901234567': the last 9 digits, so the
+  // same number written in different ways matches (parents <-> father_phone).
+  db.function("phone_key", { deterministic: true }, phoneKey);
   return db;
 }
 

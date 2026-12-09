@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 
 // Action names, grouped for the filter on the log page.
 export const AUDIT_GROUPS = {
-  users: ["user_create", "user_update", "user_activate", "user_deactivate", "user_import", "login"],
+  users: ["user_create", "user_update", "user_activate", "user_deactivate", "user_import", "parent_password", "login"],
   groups: ["group_create", "group_update", "schedule_add", "schedule_remove", "student_add", "student_remove", "student_transfer", "discount_set"],
   payments: ["payment_save", "refund_add", "claim_confirm", "claim_reject"],
   teaching: ["attendance_save", "homework_create", "homework_update", "homework_delete", "grade_save", "grade_delete", "bonus_add"],

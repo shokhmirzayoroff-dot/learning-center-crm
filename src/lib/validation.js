@@ -33,6 +33,8 @@ export function readProfileDetails(formData, role) {
   // Home address is required for students and teachers; students also need their father's phone.
   if (ADDRESS_ROLES.includes(role) && !values.address) return { errorKey: "profile.errors.addressRequired" };
   if (isStudent && !values.father_phone) return { errorKey: "profile.errors.parentRequired" };
+  // A parent account is found by its phone (it must be the child's father's or mother's phone).
+  if (role === "parent" && !values.phone) return { errorKey: "parents.errors.phone" };
   return { values };
 }
 

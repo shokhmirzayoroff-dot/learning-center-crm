@@ -1,3 +1,4 @@
+import { isSelfOrParent } from "@/lib/parents";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
@@ -13,13 +14,13 @@ export async function generateMetadata() {
 }
 
 // Printable payment receipt (print or "Save as PDF" from the browser).
-// Staff can open any; a student only their own.
+// Staff can open any; a student (or parent) only their own.
 export default async function ReceiptPage({ params }) {
   const user = await requireUser();
   const t = await getT();
   const p = getPaymentWithRefunds(toId((await params).id));
   if (!p || (p.status !== "paid" && p.status !== "partial")) notFound();
-  if (!STAFF_ROLES.includes(user.role) && p.student_id !== user.id) notFound();
+  if (!STAFF_ROLES.includes(user.role) && !isSelfOrParent(user, p.student_id)) notFound();
 
   const number = String(p.id).padStart(6, "0");
   const rows = [

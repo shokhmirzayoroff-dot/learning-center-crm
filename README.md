@@ -8,7 +8,7 @@ No ORM: plain SQL.
 
 ## Features
 
-- Four roles: super admin, admin, teacher, student (username + password).
+- Five roles: super admin, admin, teacher, student, parent (username + password).
 - Users and groups management, weekly schedules, students in many groups.
 - Teacher workspace: attendance, homework, grades (0–100).
 - Monthly payments (paid / debt, amount, method), dashboards and debtors.
@@ -485,6 +485,25 @@ payment, last payments, last lessons and last grades
   motion), `events-row.js`, `home-promos.js`. Tables: migration
   `018_promos_events.sql`.
 
+## Parent accounts
+
+- A parent sees the student pages (`/student/...`) for their children: schedule,
+  attendance, homework, grades, payments and receipts, rating, points and
+  certificates, plus the same notices and phone messages as the child (starting
+  with the child's name). They can also send an online payment for a child.
+  They can't ask for rewards (the child does that).
+- Link = phone number: a parent sees every active student whose father's or
+  mother's phone has the same last 9 digits as the parent's phone
+  (`phone_key()`, `src/lib/parents.js`). No extra table; fixing a phone fixes the link.
+- When a student is saved with a father's phone (form, profile, Excel import,
+  lead), a parent account is created automatically (username `p` + 9 digits)
+  with a password nobody knows. On the student's admin page, "Ota-ona kabineti"
+  → "Yangi parol berish" shows a one-time password to hand to the parent.
+  Admins can also create a parent by hand (phone required), e.g. for a mother.
+- Several children: a row of names on top of the pages switches between them
+  (cookie `child`).
+- Demo: `parent1` / `demo12345` has two children (student0001, student0002).
+
 ## Announcements and absence notices
 
 - Admin → **Announcements** (`/admin/announcements`): a message to all active
@@ -607,6 +626,7 @@ Day and payment-method names are matched in the current language.
 | `admin`       | Manage teachers, students, groups, schedules and payments.               |
 | `teacher`     | Manage own groups: students, attendance, homework, grades.               |
 | `student`     | See own groups, schedule, attendance, homework, grades, payment status. |
+| `parent`      | See everything about their children (read-only) and send online payments. |
 
 All roles log in with a username and password created by an admin.
 

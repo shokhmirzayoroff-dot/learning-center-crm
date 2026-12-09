@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudentView } from "@/lib/student-view";
 import { getT } from "@/i18n";
 import { currentMonth, today, todayWeekday, yesterday } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
@@ -18,6 +18,23 @@ export async function generateMetadata() {
   return { title: t("roles.student") };
 }
 
+// A parent account whose phone is not yet any student's father's / mother's phone.
+function ParentWithoutChildren({ user, t }) {
+  return (
+    <div className="space-y-7">
+      <HomePromos user={user} t={t} />
+      <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface px-6 py-12 text-center ring-1 ring-line">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <Icon name="users" className="h-8 w-8" />
+        </span>
+        <h1 className="text-lg font-semibold">{t("parents.noChildrenTitle")}</h1>
+        <p className="max-w-sm text-sm text-muted">{t("parents.noChildren")}</p>
+      </div>
+      <HomeEvents user={user} t={t} />
+    </div>
+  );
+}
+
 // Soft colours for the group cards, one after another.
 const GROUP_TONES = [
   "from-primary-soft to-surface border-primary",
@@ -29,14 +46,15 @@ const GROUP_TONES = [
 // and activity history. Full lists live on /student/schedule, attendance,
 // homeworks, grades and payments.
 export default async function StudentPage() {
-  const user = await requireUser(["student"]);
+  const { user, student } = await requireStudentView({ allowEmpty: true });
   const t = await getT();
+  if (!student) return <ParentWithoutChildren user={user} t={t} />;
   const month = currentMonth();
-  const { groups, schedule } = studentGroups(user.id, month);
-  const attendance = studentAttendance(user.id);
-  const homeworks = studentHomeworks(user.id, 6);
-  const grades = studentGrades(user.id);
-  const payments = studentPayments(user.id, 12);
+  const { groups, schedule } = studentGroups(student.id, month);
+  const attendance = studentAttendance(student.id);
+  const homeworks = studentHomeworks(student.id, 6);
+  const grades = studentGrades(student.id);
+  const payments = studentPayments(student.id, 12);
   const unpaidStatus = isBeforeDue(month) ? "pending" : "debt";
 
   const lessons = Object.values(attendance.totals).reduce((a, b) => a + b, 0);

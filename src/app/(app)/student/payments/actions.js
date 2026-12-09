@@ -7,12 +7,17 @@ import { claimMonths, createClaim, hasPendingClaim, monthsOwed, readReceipt } fr
 import { paymentTarget } from "@/lib/payment-record";
 import { formatMoney } from "@/lib/format";
 import { currentMonth, shiftMonth } from "@/lib/dates";
+import { toId } from "@/lib/format";
+import { isParentOf } from "@/lib/parents";
 import { MAX_CLAIM_MONTHS, readClaimForm } from "@/lib/validation";
 
-// "I paid online": the student reports a payment; staff get a notice to check it.
+// "I paid online": the student (or a parent, for their child) reports a payment;
+// staff get a notice to check it.
 export async function sendClaimAction(formData) {
-  const user = await requireUser(["student"]);
+  const viewer = await requireUser(["student", "parent"]);
   const t = await getT();
+  const user = viewer.role === "student" ? viewer : { id: toId(formData.get("student_id")) };
+  if (viewer.role === "parent" && !isParentOf(viewer.id, user.id)) return { error: t("parents.errors.child") };
   const { values, errorKey } = readClaimForm(formData);
   if (errorKey) return { error: t(errorKey) };
   const target = paymentTarget(user.id, values.group_id);

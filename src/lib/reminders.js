@@ -11,6 +11,7 @@ import { getDb } from "./db/index.js";
 import { currentMonth, shiftMonth, today } from "./dates.js";
 import { dueDate } from "./due.js";
 import { pushNotice } from "./push.js";
+import { activeParentIds, parentNoticeRef } from "./parents.js";
 
 export const REMINDER_KIND = "payment_reminder";
 // Reminders are not sent before this local hour (no notices at night).
@@ -20,7 +21,7 @@ const FIRST_HOUR = 9;
 // marked "debt", or a partial payment with money still owed), only for students
 // who had joined by then, in groups running that month. amount = what is still to pay.
 const UNPAID_SQL = `
-  SELECT gs.student_id, gs.group_id, g.name AS group_name,
+  SELECT gs.student_id, u.full_name AS student_name, gs.group_id, g.name AS group_name,
          CASE WHEN p.status = 'partial' THEN MAX(g.monthly_fee - gs.discount, 0) - p.amount
               ELSE COALESCE(p.amount, MAX(g.monthly_fee - gs.discount, 0)) END AS amount
   FROM group_students gs
@@ -54,6 +55,14 @@ export async function sendPaymentReminders({ date = today(), hour = localHour() 
         if (upsert.run(r.student_id, REMINDER_KIND, ref, JSON.stringify(data)).changes) {
           toPush.push([r.student_id, { kind: REMINDER_KIND, ref, data }]);
         }
+        // The same reminder for the student's parents, with the child's name.
+        for (const parentId of activeParentIds(r.student_id)) {
+          const copy = { ...data, child: r.student_name };
+          const parentRef = parentNoticeRef(ref, r.student_id);
+          if (upsert.run(parentId, REMINDER_KIND, parentRef, JSON.stringify(copy)).changes) {
+            toPush.push([parentId, { kind: REMINDER_KIND, ref: parentRef, data: copy }]);
+          }
+        }
       }
     }
   })();
@@ -64,18 +73,21 @@ export async function sendPaymentReminders({ date = today(), hour = localHour() 
   return toPush.length;
 }
 
-// The month is paid: its reminder is no longer needed.
+// The month is paid: its reminder (and the parents' copies) is no longer needed.
 export function clearPaymentReminder(studentId, groupId, month) {
   getDb()
-    .prepare("DELETE FROM notifications WHERE user_id = ? AND kind = ? AND ref = ?")
-    .run(studentId, REMINDER_KIND, `${groupId}:${month}`);
+    .prepare("DELETE FROM notifications WHERE kind = ? AND ((user_id = ? AND ref = ?) OR ref = ?)")
+    .run(REMINDER_KIND, studentId, `${groupId}:${month}`, parentNoticeRef(`${groupId}:${month}`, studentId));
 }
 
 // Part of the month was paid: today's reminder (if any) shows the rest from now on.
 export function setReminderAmount(studentId, groupId, month, amount) {
   getDb()
-    .prepare("UPDATE notifications SET data = json_set(data, '$.amount', CAST(? AS INTEGER)) WHERE user_id = ? AND kind = ? AND ref = ?")
-    .run(amount, studentId, REMINDER_KIND, `${groupId}:${month}`);
+    .prepare(
+      `UPDATE notifications SET data = json_set(data, '$.amount', CAST(? AS INTEGER))
+       WHERE kind = ? AND ((user_id = ? AND ref = ?) OR ref = ?)`,
+    )
+    .run(amount, REMINDER_KIND, studentId, `${groupId}:${month}`, parentNoticeRef(`${groupId}:${month}`, studentId));
 }
 
 function localHour() {

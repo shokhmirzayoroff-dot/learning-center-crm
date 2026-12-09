@@ -13,6 +13,7 @@ import { deletePhoto, savePhoto } from "@/lib/photos";
 import { readUserForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
 import { audit } from "@/lib/audit";
+import { setParentPassword } from "@/lib/parents";
 
 const isUniqueError = (e) => e?.code === "SQLITE_CONSTRAINT_UNIQUE";
 
@@ -124,4 +125,15 @@ export async function removeUserPhoto(formData) {
   if (!target) return;
   deletePhoto(target.id);
   revalidatePath("/admin/users", "layout");
+}
+
+// New one-time password for a parent account; shown once so the admin can pass it on.
+export async function parentPasswordAction(formData) {
+  const t = await getT();
+  const target = await loadManageable(formData);
+  if (!target || target.role !== "parent") return { error: t("users.errors.role") };
+  const password = setParentPassword(target.id);
+  getDb().prepare("DELETE FROM sessions WHERE user_id = ?").run(target.id);
+  await audit("parent_password", { type: "user", id: target.id });
+  return { message: t("parents.passwordSet", { username: target.username, password }) };
 }

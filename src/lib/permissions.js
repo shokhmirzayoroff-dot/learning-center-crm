@@ -1,7 +1,7 @@
 // Who can create and manage which roles. super_admin accounts are never managed from the UI.
 const MANAGEABLE = {
-  super_admin: ["admin", "teacher", "student"],
-  admin: ["teacher", "student"],
+  super_admin: ["admin", "teacher", "student", "parent"],
+  admin: ["teacher", "student", "parent"],
 };
 
 export function manageableRoles(actorRole) {

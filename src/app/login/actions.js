@@ -50,7 +50,7 @@ export async function login(prevState, formData) {
   clearFailures(key);
   await createSession(user.id);
   // Staff and teacher sign-ins are logged (students are too many to be useful here).
-  if (user.role !== "student") await audit("login", {}, null, user);
+  if (user.role !== "student" && user.role !== "parent") await audit("login", {}, null, user);
   redirect(homeForRole(user.role));
 }
 

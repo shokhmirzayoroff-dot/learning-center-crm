@@ -6,7 +6,7 @@
 // 8 weeks of attendance, weekly homework with grades and a few notifications.
 // Every demo account has the password DEMO_PASSWORD below.
 import bcrypt from "bcryptjs";
-import { initDb } from "../src/lib/db/index.js";
+import { initDb, phoneKey } from "../src/lib/db/index.js";
 import { today, currentMonth, shiftMonth } from "../src/lib/dates.js";
 
 const DEMO_PASSWORD = "demo12345";
@@ -426,6 +426,29 @@ db.transaction(() => {
   const insertSignup = db.prepare("INSERT INTO event_signups (event_id, user_id, full_name, phone, created_at) VALUES (?, ?, ?, ?, ?)");
   goers.forEach((g, i) => insertSignup.run(eventIds[i % 3], g.id, g.full_name, g.phone, `${addDays(now, -1)} 1${i % 10}:00:00`));
 
+  // Parents: every father gets a parent account (as the app does when a student
+  // is saved). student0001 and student0002 are siblings, so "parent1" sees both.
+  const [first, second] = db.prepare("SELECT id, father_phone FROM users WHERE username IN ('student0001', 'student0002') ORDER BY username").all();
+  db.prepare("UPDATE users SET father_phone = ? WHERE id = ?").run(first.father_phone, second.id);
+  const parent1 = user("parent", "parent1", { name: "Karimov Bahodir (ota-ona)" });
+  db.prepare("UPDATE users SET phone = ? WHERE id = ?").run(first.father_phone, parent1);
+  const taken = new Set([phoneKey(first.father_phone)]);
+  for (const s of db.prepare("SELECT full_name, father_phone FROM users WHERE role = 'student' AND father_phone IS NOT NULL ORDER BY id").all()) {
+    const key = phoneKey(s.father_phone);
+    if (!key || taken.has(key)) continue;
+    taken.add(key);
+    const id = user("parent", `p${key}`, { name: `${s.full_name.split(" ")[0]} (ota-ona)` });
+    db.prepare("UPDATE users SET phone = ? WHERE id = ?").run(s.father_phone, id);
+  }
+  // parent1's copies of the children's notices (the app makes them in notify()).
+  db.prepare(
+    `INSERT OR IGNORE INTO notifications (user_id, kind, ref, data, created_at, read_at)
+     SELECT ?, n.kind, CASE WHEN n.kind = 'announcement' THEN n.ref ELSE n.ref || '@' || n.user_id END,
+            CASE WHEN n.kind = 'announcement' THEN n.data ELSE json_set(COALESCE(n.data, '{}'), '$.child', u.full_name) END,
+            n.created_at, n.read_at
+     FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.user_id IN (?, ?)`,
+  ).run(parent1, first.id, second.id);
+
   for (const table of ["users", "groups", "group_students", "payments", "attendance", "homeworks", "grades", "notifications", "leads", "promos", "events"]) {
     stats[table] = db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get();
   }
@@ -433,5 +456,5 @@ db.transaction(() => {
 
 db.pragma("optimize");
 console.log(`[demo] Done in ${((Date.now() - started) / 1000).toFixed(1)}s.`, stats);
-console.log(`[demo] Log in as admin1, teacher01 or student0001 with password "${DEMO_PASSWORD}".`);
+console.log(`[demo] Log in as admin1, teacher01, student0001 or parent1 (two children) with password "${DEMO_PASSWORD}".`);
 db.close();
