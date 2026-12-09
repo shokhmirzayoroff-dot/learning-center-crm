@@ -18,6 +18,8 @@ const KINDS = {
   payment_partial: { icon: "wallet", box: "bg-accent-soft text-accent", filter: "payments" },
   payment_reminder: { icon: "alert", box: "bg-accent-soft text-accent", filter: "payments" },
   monthly_report: { icon: "report", box: "bg-accent-soft text-accent", filter: "reports" },
+  payment_claim: { icon: "wallet", box: "bg-primary-soft text-primary", filter: "payments" },
+  claim_rejected: { icon: "alert", box: "bg-danger-soft text-danger", filter: "payments" },
   announcement: { icon: "megaphone", box: "bg-primary-soft text-primary", filter: "news" },
   absent: { icon: "calendar", box: "bg-danger-soft text-danger", filter: "lessons" },
 };

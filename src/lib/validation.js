@@ -188,3 +188,25 @@ export function readAnnouncementForm(formData) {
   if (values.text.length > ANNOUNCEMENT_MAX) return { errorKey: "announcements.errors.long" };
   return { values };
 }
+
+// Ways a student can pay online (cash is paid at the desk, not reported in the app).
+export const ONLINE_METHODS = PAYMENT_METHODS.filter((m) => m !== "cash");
+const MAX_AMOUNT = 100_000_000;
+
+// "I paid online" form of a student. Membership in the group is checked by the action.
+export function readClaimForm(formData) {
+  const amount = text(formData, "amount");
+  const values = {
+    group_id: Number(formData.get("group_id")) || null,
+    month: text(formData, "month"),
+    amount: Number(amount),
+    method: text(formData, "method"),
+    note: text(formData, "note") || null,
+  };
+  if (!values.group_id) return { errorKey: "claims.errors.group" };
+  if (!isValidMonth(values.month)) return { errorKey: "claims.errors.month" };
+  if (!Number.isInteger(values.amount) || values.amount <= 0 || values.amount > MAX_AMOUNT) return { errorKey: "claims.errors.amount" };
+  if (!ONLINE_METHODS.includes(values.method)) return { errorKey: "payments.errors.method" };
+  if (values.note && values.note.length > 200) return { errorKey: "payments.errors.note" };
+  return { values };
+}

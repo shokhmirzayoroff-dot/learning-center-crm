@@ -109,7 +109,11 @@ export default async function StudentPage() {
               </div>
             ))}
           </div>
-          <HeroButton href="/student/payments">{t("home.paymentHistory")}</HeroButton>
+          {toPay > 0 ? (
+            <HeroButton href="/student/payments#pay">{t("claims.heroButton")}</HeroButton>
+          ) : (
+            <HeroButton href="/student/payments">{t("home.paymentHistory")}</HeroButton>
+          )}
         </div>
       </HeroCard>
 

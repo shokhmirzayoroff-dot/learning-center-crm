@@ -329,6 +329,27 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Online payments sent by students
+
+There is no payment gateway: the student pays outside the app (card, bank
+transfer, Click, Payme) and reports it.
+
+- Student → Payments → **I paid online** (`/student/payments#pay`, also the
+  home card button when money is owed): group, month, amount, method, receipt
+  picture (optional, JPG/PNG/WEBP up to 2 MB, saved in `UPLOADS_DIR/receipts`)
+  and a note. One pending report per group and month.
+- Every active admin and super admin gets a notice (bell + phone push), and the
+  home screen shows "N online payments to check".
+- Staff → Payments → **Online payments** (`/admin/payments/claims`): the
+  receipt picture, what is already recorded for that month, then **Confirm**
+  or **Reject** (with a reason). Confirm adds the amount to the month: paid when
+  it reaches the fee, partly paid otherwise; the student gets the usual
+  "payment received" notice. Reject sends the reason to the student.
+- Receipts are served by `/receipt/[id]` to staff and the student who sent it.
+- Admins now have the notification bell too (it was super admin only).
+- Code: `src/lib/claims.js`, `src/lib/payment-record.js` (shared by the payments
+  page and Confirm). Table `payment_claims` (migration 011).
+
 ## Leads (new clients)
 
 Admin → **Leads** (`/admin/leads`, also a quick action on the home screen):

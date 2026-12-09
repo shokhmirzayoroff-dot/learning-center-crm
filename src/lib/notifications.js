@@ -26,7 +26,7 @@ export function ensureMonthlyReportNotice(userId) {
 }
 
 // Roles that see the notification bell.
-export const NOTIFIED_ROLES = ["super_admin", "student"];
+export const NOTIFIED_ROLES = ["super_admin", "admin", "student"];
 
 export { noticeLink } from "@/lib/notice-text";
 
