@@ -1,0 +1,36 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/auth";
+import { getT } from "@/i18n";
+import { STAFF_ROLES } from "@/lib/permissions";
+import { confirmClaim, getClaim, rejectClaim } from "@/lib/claims";
+import { toId } from "@/lib/format";
+
+async function loadPending(formData) {
+  const user = await requireUser(STAFF_ROLES);
+  const t = await getT();
+  const claim = getClaim(toId(formData.get("id")));
+  if (!claim) return { t, error: t("common.notFound") };
+  if (claim.status !== "pending") return { t, error: t("claims.errors.decided") };
+  return { user, t, claim };
+}
+
+export async function confirmClaimAction(formData) {
+  const { user, t, claim, error } = await loadPending(formData);
+  if (error) return { error };
+  const saved = confirmClaim(claim, user.id);
+  revalidatePath("/admin", "layout");
+  return { message: t("claims.confirmed", { name: claim.full_name, status: t(`payments.${saved.status}`) }) };
+}
+
+export async function rejectClaimAction(formData) {
+  const { user, t, claim, error } = await loadPending(formData);
+  if (error) return { error };
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!reason) return { error: t("claims.errors.reason") };
+  if (reason.length > 200) return { error: t("payments.errors.note") };
+  rejectClaim(claim, user.id, reason);
+  revalidatePath("/admin", "layout");
+  return { message: t("claims.rejected", { name: claim.full_name }) };
+}

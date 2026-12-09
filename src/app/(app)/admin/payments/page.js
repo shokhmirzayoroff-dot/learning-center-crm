@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
@@ -14,6 +15,7 @@ import MonthFilter from "@/components/month-filter";
 import StatCard from "@/components/stat-card";
 import Pager, { pagerLabels } from "@/components/pager";
 import { paginate } from "@/lib/paging";
+import { pendingClaimCount } from "@/lib/claims";
 import { savePaymentAction } from "./actions";
 
 const ROW_TONE = { paid: "border-success", partial: "border-secondary", debt: "border-danger", pending: "border-accent" };
@@ -36,6 +38,7 @@ export default async function PaymentsPage({ searchParams }) {
   const groups = listGroups();
 
   const { month, groupId, status, method, q, rows } = filteredSheet(params, groups);
+  const claims = pendingClaimCount();
   // Each row carries a form, so pages are shorter than other lists.
   const paging = paginate(rows, params.page, 30);
 
@@ -47,6 +50,15 @@ export default async function PaymentsPage({ searchParams }) {
       <PageHeader
         title={t("payments.title")}
         action={
+          <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/payments/claims"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm font-medium text-accent hover:opacity-90"
+          >
+            <Icon name="inbox" className="h-4 w-4" />
+            {t("claims.staffShort")}
+            {claims > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-bold text-on-primary">{claims}</span>}
+          </Link>
           <a
             href={`/admin/payments/export?${new URLSearchParams(Object.entries({ month, group: groupId ?? "", status, method, q }).filter(([, v]) => v))}`}
             download
@@ -55,6 +67,7 @@ export default async function PaymentsPage({ searchParams }) {
             <Icon name="download" className="h-4 w-4" />
             {t("export.excel")}
           </a>
+          </div>
         }
       />
 

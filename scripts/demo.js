@@ -132,7 +132,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["leads", "announcements", "notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
+    for (const table of ["payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -287,6 +287,27 @@ db.transaction(() => {
       status === "trial" ? pick(groups).id : null, chance(0.3) ? "Kechqurun qulay" : null, admin,
       `${created} 10:00:00`, `${addDays(created, between(0, 3)) > now ? now : addDays(created, between(0, 3))} 12:00:00`,
     );
+  }
+
+  // A few online payments sent by students, waiting for staff to check them.
+  const unpaidNow = db
+    .prepare(
+      `SELECT gs.student_id, gs.group_id, g.monthly_fee, g.name AS group_name, u.full_name FROM group_students gs
+       JOIN groups g ON g.id = gs.group_id JOIN users u ON u.id = gs.student_id
+       LEFT JOIN payments p ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
+       WHERE p.id IS NULL AND u.is_active = 1 ORDER BY gs.student_id LIMIT 5`,
+    )
+    .all(month);
+  const staffIds = db.prepare("SELECT id FROM users WHERE role IN ('admin', 'super_admin') AND is_active = 1").pluck().all();
+  for (const [i, c] of unpaidNow.entries()) {
+    const amount = i === 2 ? Math.round(c.monthly_fee / 2) : c.monthly_fee;
+    const method = ["click", "payme", "card", "transfer", "click"][i];
+    const at = `${now} ${String(8 + i).padStart(2, "0")}:15:00`;
+    const id = db
+      .prepare("INSERT INTO payment_claims (student_id, group_id, month, amount, method, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(c.student_id, c.group_id, month, amount, method, i === 1 ? "Otam to'ladi" : null, at).lastInsertRowid;
+    const data = JSON.stringify({ student: c.full_name, group: c.group_name, month, amount, method });
+    for (const staff of staffIds) insertNotice.run(staff, "payment_claim", String(id), data, at, null);
   }
 
   // One announcement for everybody.

@@ -10,6 +10,7 @@ import StatCard from "@/components/stat-card";
 import SetupSteps from "@/components/setup-steps";
 import IncomeChart from "@/components/income-chart";
 import PushToggle from "@/components/push-toggle";
+import { pendingClaimCount } from "@/lib/claims";
 import { vapidKeys } from "@/lib/push";
 import { pushLabels } from "@/lib/push-labels";
 import { ActivityFeed, HeroButton, HeroCard, QuickActions, SectionTitle, groupByDay } from "@/components/home";
@@ -20,6 +21,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   const t = await getT();
   const s = monthSummary(month);
   const debtors = topDebtors(month, 5);
+  const claims = pendingClaimCount();
   const users = countUsersByRole();
   const expected = s.collected + s.debt_amount + s.pending_amount;
   const percent = expected ? Math.round((s.collected / expected) * 100) : 0;
@@ -58,7 +60,22 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   return (
     <div className="space-y-7">
       <SetupSteps steps={setupSteps()} t={t} />
-      {isSuper && <PushToggle variant="card" publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />}
+      {claims > 0 && (
+        <Link
+          href="/admin/payments/claims"
+          className="fade-up flex items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-accent ring-1 ring-accent/30 hover:opacity-90"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-primary">
+            <Icon name="wallet" className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t("claims.homeTitle", { count: claims })}</span>
+            <span className="block text-sm opacity-80">{t("claims.homeHint")}</span>
+          </span>
+          <Icon name="chevronRight" className="h-5 w-5 shrink-0" />
+        </Link>
+      )}
+      <PushToggle variant="card" publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />
 
       <HeroCard>
         <div className="flex items-center justify-between gap-3">

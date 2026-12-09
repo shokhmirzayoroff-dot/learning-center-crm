@@ -4,6 +4,8 @@ import { formatMoney } from "./format.js";
 
 // Where a notice leads when opened.
 export function noticeLink(notice) {
+  if (notice.kind === "payment_claim") return "/admin/payments/claims";
+  if (notice.kind === "claim_rejected") return "/student/payments#pay";
   if (notice.kind === "absent") return "/student/attendance";
   if (notice.kind === "monthly_report") return `/super-admin/reports?month=${notice.ref}`;
   if (["payment_received", "payment_partial", "payment_reminder"].includes(notice.kind)) return "/student/payments";
@@ -26,6 +28,8 @@ export function noticeText(t, notice) {
     method: d.method && t(`payments.methods.${d.method}`),
     due: d.due,
     text: d.text,
+    student: d.student,
+    reason: d.reason,
     date: d.date,
   });
 }
