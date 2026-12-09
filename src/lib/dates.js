@@ -33,3 +33,15 @@ export function shiftMonth(month, delta) {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
 }
+
+// Day of the week of today(): 1 = Monday ... 7 = Sunday (same as group_schedules.weekday).
+export function todayWeekday() {
+  return new Date(`${today()}T00:00:00Z`).getUTCDay() || 7;
+}
+
+// 'YYYY-MM-DD' of yesterday in the app time zone.
+export function yesterday() {
+  const d = new Date(`${today()}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}

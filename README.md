@@ -227,6 +227,25 @@ After changing it run `node scripts/make-icons.cjs` (redraws icons) and,
 for the phone apps, `npm run app:android` / `npm run app:ios` again. The
 long app name shown inside the app is `appName` in `src/i18n/{uz,en,ru}.js`.
 
+## Home screens
+
+Every role opens on a phone-app style home screen (`src/components/home.js`
+holds the building blocks: hero card, quick-action tiles, card rows, activity
+feed grouped by day):
+
+- **Student** (`/student`): card with this month's amount to pay and progress
+  (groups paid), attendance and average grade; quick actions (schedule,
+  attendance, homework, grades, payments); today's lessons; group cards;
+  homework cards; history (payments, grades, lessons); then full details.
+- **Admin / super admin** (`src/components/staff-home.js`): collected money for
+  the month with ‹ › month switch and progress, quick actions (new user, new
+  group, payments, debtors, reports), key numbers, debtors, latest payments.
+- **Teacher** (`/teacher`): today's lessons (tap to open attendance) and groups.
+
+On phones the header becomes a compact top bar (avatar + name → profile,
+bell, theme) and a floating bottom tab bar (`src/components/bottom-nav.js`);
+language and log out are on the Profile page. Wide screens keep the header menu.
+
 ## Start screen and login
 
 - **Splash** (`src/components/splash.js`, animations in `globals.css`): the

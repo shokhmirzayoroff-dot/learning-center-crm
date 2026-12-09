@@ -88,3 +88,17 @@ export function topDebtors(month, limit = 8) {
     .prepare(`SELECT * FROM (${SHEET_SQL}) WHERE status = 'debt' ORDER BY amount DESC, full_name LIMIT ?`)
     .all(month, limit);
 }
+
+// Latest paid records (any month), newest payment date first, for the dashboard feed.
+export function recentPayments(limit = 6) {
+  return getDb()
+    .prepare(
+      `SELECT p.amount, p.month, p.method, p.paid_at, u.id AS student_id, u.full_name, u.photo_path, g.name AS group_name
+       FROM payments p
+       JOIN users u ON u.id = p.student_id
+       JOIN groups g ON g.id = p.group_id
+       WHERE p.status = 'paid' AND p.paid_at IS NOT NULL
+       ORDER BY p.paid_at DESC, p.id DESC LIMIT ?`,
+    )
+    .all(limit);
+}
