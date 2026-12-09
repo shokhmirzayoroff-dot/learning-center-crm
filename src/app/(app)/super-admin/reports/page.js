@@ -120,6 +120,22 @@ export default async function ReportsPage({ searchParams }) {
             </details>
           </>
         )}
+        {r.refunds.length > 0 && (
+          <div className="mt-3 rounded-lg bg-danger-soft/60 p-3">
+            <div className="mb-1 flex justify-between text-sm font-semibold text-danger">
+              <span>{t("refunds.reportTitle", { count: r.refunds.length })}</span>
+              <span>−{formatMoney(r.refunded)}</span>
+            </div>
+            <ul className="divide-y divide-line text-sm">
+              {r.refunds.map((f, i) => (
+                <li key={i} className="flex justify-between gap-3 py-1.5">
+                  <span className="min-w-0 truncate">{f.full_name} <span className="text-muted">· {f.group_name} · {f.refunded_on} · {f.reason}</span></span>
+                  <span className="shrink-0 font-medium">−{formatMoney(f.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </Card>
 
       <Card tone="accent" title={t("reports.debtors", { count: r.debtors.length })}>

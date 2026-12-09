@@ -7,11 +7,11 @@ export function studentGroups(studentId, month) {
   const db = getDb();
   const groups = db
     .prepare(
-      `SELECT g.id, g.name, g.monthly_fee, t.full_name AS teacher,
+      `SELECT g.id, g.name, MAX(g.monthly_fee - gs.discount, 0) AS monthly_fee, gs.discount, t.full_name AS teacher,
               p.status AS payment_status, p.amount AS paid_amount, p.method, p.paid_at,
               CASE p.status WHEN 'paid' THEN 0
-                            WHEN 'partial' THEN MAX(g.monthly_fee - p.amount, 0)
-                            ELSE COALESCE(p.amount, g.monthly_fee) END AS owed
+                            WHEN 'partial' THEN MAX(MAX(g.monthly_fee - gs.discount, 0) - p.amount, 0)
+                            ELSE COALESCE(p.amount, MAX(g.monthly_fee - gs.discount, 0)) END AS owed
        FROM group_students gs
        JOIN groups g ON g.id = gs.group_id
        LEFT JOIN users t ON t.id = g.teacher_id
@@ -82,7 +82,7 @@ export function studentGrades(studentId, limit = -1) {
 export function studentPayments(studentId, limit = -1) {
   return getDb()
     .prepare(
-      `SELECT p.month, p.amount, p.status, p.method, p.paid_at, g.name AS group_name
+      `SELECT p.id, p.month, p.amount, p.status, p.method, p.paid_at, g.name AS group_name
        FROM payments p JOIN groups g ON g.id = p.group_id
        WHERE p.student_id = ? ORDER BY p.month DESC, g.name LIMIT ?`,
     )

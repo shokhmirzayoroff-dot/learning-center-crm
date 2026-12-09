@@ -16,13 +16,13 @@ export async function GET(request) {
 
   const sheet = {
     name: t("payments.title"),
-    widths: [28, 16, 24, 10, 14, 12, 12, 12, 12, 12, 30],
+    widths: [28, 16, 24, 10, 14, 12, 12, 12, 12, 12, 12, 30],
     rows: [
       [t("export.student"), t("export.phone"), t("payments.group"), t("payments.month"), t("payments.status"),
-        t("payments.fee"), t("payments.paidPart"), t("payments.remaining"), t("payments.paidAt"), t("payments.method"), t("payments.note")],
+        t("payments.fee"), t("payments.paidPart"), t("refunds.title"), t("payments.remaining"), t("payments.paidAt"), t("payments.method"), t("payments.note")],
       ...rows.map((r) => [
         r.full_name, r.phone, r.group_name, month, t(`payments.${r.status}`),
-        r.monthly_fee, r.paid_amount, r.owed, r.paid_at ?? "", r.method ? t(`payments.methods.${r.method}`) : "", r.note,
+        r.monthly_fee, r.paid_amount, r.refunded, r.owed, r.paid_at ?? "", r.method ? t(`payments.methods.${r.method}`) : "", r.note,
       ]),
     ],
   };

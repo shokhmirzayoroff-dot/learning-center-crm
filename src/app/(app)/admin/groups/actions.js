@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
-import { addStudent, getGroup, isActiveUser, removeStudent } from "@/lib/groups";
+import { addStudent, getGroup, isActiveUser, removeStudent, setDiscount } from "@/lib/groups";
 import { readGroupForm, readScheduleForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
 
@@ -84,6 +84,22 @@ export async function addStudentToGroup(formData) {
 
   addStudent(group.id, studentId);
   refresh(group.id);
+}
+
+// Discount in UZS off this group's monthly fee for one student (0 = none).
+export async function setStudentDiscount(formData) {
+  const t = await getT();
+  const group = await loadGroup(formData);
+  if (!group) return { error: t("common.notFound") };
+  const raw = String(formData.get("discount") ?? "").trim();
+  const amount = raw === "" ? 0 : Number(raw);
+  if (!Number.isInteger(amount) || amount < 0 || amount > group.monthly_fee) {
+    return { error: t("groups.errors.discount", { fee: group.monthly_fee }) };
+  }
+  setDiscount(group.id, toId(formData.get("student_id")), amount);
+  refresh(group.id);
+  revalidatePath("/admin/payments");
+  return { message: t("common.saved") };
 }
 
 export async function removeStudentFromGroup(formData) {

@@ -132,7 +132,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
+    for (const table of ["refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -212,6 +212,10 @@ db.transaction(() => {
   for (const group of groups) {
     for (const { id, joined } of group.members) {
       const lazy = chance(0.08); // these students often owe money
+      // Some students have a 10% discount in their group (e.g. siblings).
+      const discount = chance(0.05) ? Math.round(group.fee * 0.1) : 0;
+      if (discount) db.prepare("UPDATE group_students SET discount = ? WHERE group_id = ? AND student_id = ?").run(discount, group.id, id);
+      const fee = group.fee - discount;
       for (let m = joined.slice(0, 7); m <= month; m = shiftMonth(m, 1)) {
         const paidChance = m === month ? 0.7 : lazy ? 0.5 : 0.96;
         if (!chance(paidChance)) continue;
@@ -219,11 +223,16 @@ db.transaction(() => {
         const paidAt = `${m}-${String(day).padStart(2, "0")}`; // the app stores the payment day only
         // A few pay only part of the fee (the rest is still owed).
         if (chance(0.04)) {
-          insertPayment.run(id, group.id, m, Math.round(group.fee / 2), "partial", paidAt, method(), null);
+          insertPayment.run(id, group.id, m, Math.round(fee / 2), "partial", paidAt, method(), null);
           continue;
         }
-        const amount = chance(0.05) ? Math.round(group.fee * 0.9) : group.fee;
-        insertPayment.run(id, group.id, m, amount, "paid", paidAt, method(), amount < group.fee ? "Chegirma 10%" : null);
+        const amount = fee;
+        const paymentId = insertPayment.run(id, group.id, m, amount, "paid", paidAt, method(), discount ? "Chegirma 10%" : null).lastInsertRowid;
+        // Rarely money is given back (the student stopped in the middle of the month).
+        if (m < month && chance(0.004)) {
+          db.prepare("INSERT INTO refunds (payment_id, amount, reason, refunded_on, created_by) VALUES (?, ?, ?, ?, NULL)")
+            .run(paymentId, Math.round(amount / 2), "Oy o'rtasida to'xtatdi", `${m}-20`);
+        }
         lastPaid.set(id, { group: group.id, month: m, amount, paidAt });
       }
     }

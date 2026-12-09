@@ -23,6 +23,7 @@ export async function GET(request) {
       [t("reports.left"), r.movement.left.students],
       [t("reports.graduated"), r.movement.graduated.students],
       [t("reports.collected"), r.collected],
+      [t("refunds.total"), r.refunded],
       [t("reports.totalDebt"), r.totalDebt],
       ...Object.entries(r.byMethod).map(([m, amount]) => [`${t("payments.method")}: ${method(m)}`, amount]),
     ],
@@ -53,5 +54,13 @@ export async function GET(request) {
       ),
     ],
   };
-  return xlsxResponse([summary, income, debtors, movement], `report-${month}.xlsx`);
+  const refunds = {
+    name: t("refunds.title"),
+    widths: [28, 24, 12, 14, 36],
+    rows: [
+      [t("export.student"), t("payments.group"), t("export.date"), t("payments.amount"), t("refunds.reason")],
+      ...r.refunds.map((f) => [f.full_name, f.group_name, f.refunded_on, f.amount, f.reason]),
+    ],
+  };
+  return xlsxResponse([summary, income, debtors, movement, refunds], `report-${month}.xlsx`);
 }

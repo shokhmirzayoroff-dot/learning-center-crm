@@ -31,7 +31,7 @@ export function getGroupSchedule(groupId) {
 export function getGroupStudents(groupId) {
   return getDb()
     .prepare(
-      `SELECT u.id, u.full_name, u.username, u.phone, u.is_active, u.photo_path, gs.joined_at
+      `SELECT u.id, u.full_name, u.username, u.phone, u.is_active, u.photo_path, gs.joined_at, gs.discount
        FROM group_students gs JOIN users u ON u.id = gs.student_id
        WHERE gs.group_id = ? ORDER BY u.full_name`,
     )
@@ -76,4 +76,9 @@ export function removeStudent(groupId, studentId, reason) {
     .prepare("DELETE FROM group_students WHERE group_id = ? AND student_id = ?")
     .run(groupId, studentId);
   if (changes) logEvent(groupId, studentId, LEAVE_REASONS.includes(reason) ? reason : "left");
+}
+
+// Monthly discount (UZS) for one student in one group; 0 removes it.
+export function setDiscount(groupId, studentId, amount) {
+  getDb().prepare("UPDATE group_students SET discount = ? WHERE group_id = ? AND student_id = ?").run(amount, groupId, studentId);
 }

@@ -5,7 +5,7 @@ import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
 import { getAvailableStudents, getGroup, getGroupSchedule, getGroupStudents } from "@/lib/groups";
 import { getUser, listActiveByRole } from "@/lib/users";
-import { toId } from "@/lib/format";
+import { formatMoney, toId } from "@/lib/format";
 import ActionForm from "@/components/action-form";
 import { Card, Field, PageHeader, inputClass, removeButton, smallButton } from "@/components/ui";
 import Avatar from "@/components/avatar";
@@ -16,6 +16,7 @@ import {
   addStudentToGroup,
   removeScheduleItem,
   removeStudentFromGroup,
+  setStudentDiscount,
   updateGroup,
 } from "../actions";
 
@@ -119,13 +120,36 @@ export default async function EditGroupPage({ params, searchParams }) {
         ) : (
           <ul className="divide-y divide-line">
             {students.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-2">
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
                 <Link href={`/admin/users/${s.id}`} className="flex min-w-0 items-center gap-2 hover:underline">
                   <Avatar user={s} size="sm" />
                   <span className={s.is_active ? "" : "text-muted/60 line-through"}>{s.full_name}</span>
                   {s.phone && <span className="ml-2 text-sm text-muted">{s.phone}</span>}
+                  {s.discount > 0 && (
+                    <span className="rounded-full bg-secondary-soft px-2 py-0.5 text-xs font-medium text-secondary">
+                      {t("groups.discountBadge", { amount: formatMoney(s.discount) })}
+                    </span>
+                  )}
                 </Link>
-                <RemoveStudentForm action={removeStudentFromGroup} groupId={group.id} studentId={s.id} t={t} />
+                <div className="flex items-center gap-2">
+                  <ActionForm action={setStudentDiscount} className="flex items-center gap-1" submitLabel={t("common.save")} buttonClassName="rounded-lg border border-line-strong px-2 py-1.5 text-xs hover:bg-soft">
+                    {groupId}
+                    <input type="hidden" name="student_id" value={s.id} />
+                    <input
+                      name="discount"
+                      type="number"
+                      min="0"
+                      max={group.monthly_fee}
+                      step="1000"
+                      defaultValue={s.discount || ""}
+                      placeholder={t("groups.discount")}
+                      title={t("groups.discountHint")}
+                      aria-label={t("groups.discount")}
+                      className="w-28 rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-sm"
+                    />
+                  </ActionForm>
+                  <RemoveStudentForm action={removeStudentFromGroup} groupId={group.id} studentId={s.id} t={t} />
+                </div>
               </li>
             ))}
           </ul>

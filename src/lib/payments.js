@@ -9,10 +9,12 @@ export { PAYMENT_DUE_DAY, dueDate, isBeforeDue } from "@/lib/due";
 
 // One row per student per group for a month.
 // A student without a payment record that month is "pending" until the due date
-// and "debt" after it; the amount defaults to the group's monthly fee.
+// and "debt" after it; the amount defaults to the student's fee (group fee minus
+// the student's discount, column monthly_fee; base_fee is the group's own fee).
 // A "partial" record: amount = paid so far, the rest of the fee is still owed
 // (pending until the due date, debt after it).
-// Extra columns: paid_amount (money received), owed (still to pay),
+// Extra columns: paid_amount (money received), refunded (given back),
+// owed (still to pay),
 // is_debt (1 when the owed part is overdue or marked as debt).
 // Students who joined the group after that month are left out.
 // Parameters: (beforeDue 0|1, month).
@@ -25,9 +27,11 @@ const SHEET_SQL = `
          (s.status = 'debt' OR (s.status = 'partial' AND NOT s.before_due)) AS is_debt
   FROM (
     SELECT u.id AS student_id, u.full_name, u.photo_path, u.phone,
-           g.id AS group_id, g.name AS group_name, g.monthly_fee,
+           g.id AS group_id, g.name AS group_name, g.monthly_fee AS base_fee, gs.discount,
+           MAX(g.monthly_fee - gs.discount, 0) AS monthly_fee,
            p.id AS payment_id, p.paid_at, p.note, p.method, prm.before_due,
-           COALESCE(p.amount, g.monthly_fee) AS amount,
+           (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r WHERE r.payment_id = p.id) AS refunded,
+           COALESCE(p.amount, MAX(g.monthly_fee - gs.discount, 0)) AS amount,
            COALESCE(p.status, CASE WHEN prm.before_due THEN 'pending' ELSE 'debt' END) AS status
     FROM (SELECT ? AS before_due, ? AS month) prm
     CROSS JOIN group_students gs
@@ -107,7 +111,7 @@ export function monthSummary(month) {
   const totals = db
     .prepare(
       `SELECT COUNT(*) AS rows,
-              COALESCE(SUM(paid_amount), 0) AS collected,
+              COALESCE(SUM(paid_amount - refunded), 0) AS collected,
               COALESCE(SUM(CASE WHEN is_debt THEN owed END), 0) AS debt_amount,
               COUNT(CASE WHEN is_debt AND owed > 0 THEN 1 END) AS debt_count,
               COALESCE(SUM(CASE WHEN NOT is_debt THEN owed END), 0) AS pending_amount,
@@ -151,13 +155,13 @@ export function recentPayments(limit = 6) {
 }
 
 // Money collected per month for the last `count` months up to `month` (oldest first),
-// by the month the fee is for. Months without payments are 0.
+// by the month the fee is for, after refunds. Months without payments are 0.
 export function incomeByMonth(month, count = 6) {
   const first = shiftMonth(month, -(count - 1));
   const rows = getDb()
     .prepare(
-      `SELECT month, SUM(amount) AS collected FROM payments
-       WHERE status IN ('paid', 'partial') AND month BETWEEN ? AND ? GROUP BY month`,
+      `SELECT month, SUM(amount) - COALESCE(SUM((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = payments.id)), 0) AS collected
+       FROM payments WHERE status IN ('paid', 'partial') AND month BETWEEN ? AND ? GROUP BY month`,
     )
     .all(first, month);
   const byMonth = new Map(rows.map((r) => [r.month, r.collected]));

@@ -162,6 +162,7 @@ export default async function StudentPage() {
                 </div>
                 <div className="mt-1 text-sm text-muted">{g.teacher ?? "—"}</div>
                 <div className="mt-4 text-lg font-bold">{t("student.fee", { amount: formatMoney(g.monthly_fee) })}</div>
+                {g.discount > 0 && <div className="text-xs font-medium text-secondary">{t("groups.discountBadge", { amount: formatMoney(g.discount) })}</div>}
               </div>
             ))}
           </CardRow>

@@ -329,6 +329,21 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Discounts, receipts and refunds
+
+- **Discount**: on a group's page each student has a "Discount" field (UZS off
+  the monthly fee, `group_students.discount`). The student's fee becomes
+  `group fee − discount` everywhere: payments page default, pending/debt
+  amounts, reminders, partial payments, online payments and student pages.
+- **Receipt**: payments page → a paid row → "Receipt, refund" → **Receipt**
+  opens `/print/receipt/[paymentId]`, a printable page (browser print or "Save
+  as PDF"). Students open their own from Payments → History. Always printed in
+  light colours.
+- **Refund**: in the same place, amount + reason. The payment record stays;
+  income (dashboard, payments page, chart, monthly report, Excel) is counted
+  after refunds, and the report lists them. Table `refunds` (migration 012),
+  code `src/lib/refunds.js`.
+
 ## Online payments sent by students
 
 There is no payment gateway: the student pays outside the app (card, bank

@@ -2,6 +2,7 @@ import "server-only";
 import { getDb } from "@/lib/db";
 import { paymentSheet } from "@/lib/payments";
 import { shiftMonth } from "@/lib/dates";
+import { refundsForMonth } from "@/lib/refunds";
 
 // Everything the super admin's monthly report shows for one 'YYYY-MM'.
 export function monthlyReport(month) {
@@ -41,7 +42,10 @@ export function monthlyReport(month) {
     const key = p.method ?? "none";
     byMethod[key] = (byMethod[key] ?? 0) + p.amount;
   }
-  const collected = paid.reduce((sum, p) => sum + p.amount, 0);
+  const refunds = refundsForMonth(month);
+  const refunded = refunds.reduce((sum, r) => sum + r.amount, 0);
+  // Income after refunds.
+  const collected = paid.reduce((sum, p) => sum + p.amount, 0) - refunded;
 
   // Debts: one line per student, with all their overdue groups (unpaid part only).
   const debtsByStudent = new Map();
@@ -56,5 +60,5 @@ export function monthlyReport(month) {
   const debtors = [...debtsByStudent.values()].sort((a, b) => b.amount - a.amount);
   const totalDebt = debtors.reduce((sum, d) => sum + d.amount, 0);
 
-  return { movement, paid, byMethod, collected, debtors, totalDebt };
+  return { movement, paid, byMethod, collected, refunds, refunded, debtors, totalDebt };
 }

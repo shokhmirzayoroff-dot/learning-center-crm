@@ -21,13 +21,13 @@ const FIRST_HOUR = 9;
 // who had joined by then. amount = what is still to pay.
 const UNPAID_SQL = `
   SELECT gs.student_id, gs.group_id, g.name AS group_name,
-         CASE WHEN p.status = 'partial' THEN g.monthly_fee - p.amount
-              ELSE COALESCE(p.amount, g.monthly_fee) END AS amount
+         CASE WHEN p.status = 'partial' THEN MAX(g.monthly_fee - gs.discount, 0) - p.amount
+              ELSE COALESCE(p.amount, MAX(g.monthly_fee - gs.discount, 0)) END AS amount
   FROM group_students gs
   JOIN users u ON u.id = gs.student_id AND u.is_active = 1
   JOIN groups g ON g.id = gs.group_id
   LEFT JOIN payments p ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
-  WHERE (p.id IS NULL OR p.status = 'debt' OR (p.status = 'partial' AND p.amount < g.monthly_fee)) AND gs.joined_at <= ? AND g.monthly_fee > 0`;
+  WHERE (p.id IS NULL OR p.status = 'debt' OR (p.status = 'partial' AND p.amount < MAX(g.monthly_fee - gs.discount, 0))) AND gs.joined_at <= ? AND MAX(g.monthly_fee - gs.discount, 0) > 0`;
 
 // Creates or refreshes today's reminders. Safe to call many times a day:
 // a notice already refreshed today is left alone. Resolves to how many were sent
