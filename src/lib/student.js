@@ -29,6 +29,7 @@ export function studentGroups(studentId, month) {
   return { groups, schedule };
 }
 
+// limit -1 = all rows (SQLite).
 export function studentAttendance(studentId, limit = 15) {
   const db = getDb();
   const recent = db
@@ -48,7 +49,7 @@ export function studentAttendance(studentId, limit = 15) {
 }
 
 // Homeworks of the student's current groups, newest first, with their grade if any.
-export function studentHomeworks(studentId, limit = 10) {
+export function studentHomeworks(studentId, limit = -1) {
   return getDb()
     .prepare(
       `SELECT h.id, h.title, h.description, h.due_date, g.name AS group_name,
@@ -62,10 +63,10 @@ export function studentHomeworks(studentId, limit = 10) {
     .all(studentId, studentId, limit);
 }
 
-export function studentGrades(studentId, limit = 10) {
+export function studentGrades(studentId, limit = -1) {
   return getDb()
     .prepare(
-      `SELECT gr.score, gr.comment, gr.graded_at, g.name AS group_name, h.title AS homework
+      `SELECT gr.score, gr.comment, gr.graded_at, g.id AS group_id, g.name AS group_name, h.title AS homework
        FROM grades gr
        JOIN groups g ON g.id = gr.group_id
        LEFT JOIN homeworks h ON h.id = gr.homework_id
@@ -75,7 +76,7 @@ export function studentGrades(studentId, limit = 10) {
 }
 
 // Payment records of the last months (paid and debt), newest first.
-export function studentPayments(studentId, limit = 12) {
+export function studentPayments(studentId, limit = -1) {
   return getDb()
     .prepare(
       `SELECT p.month, p.amount, p.status, p.method, p.paid_at, g.name AS group_name

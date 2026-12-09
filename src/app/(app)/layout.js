@@ -65,9 +65,9 @@ export default async function AppLayout({ children }) {
     : user.role === "student"
       ? [
           { href: home, label: t("nav.dashboard"), icon: "home", exact: true },
-          { href: `${home}#schedule`, label: t("home.quick.schedule"), icon: "calendar" },
-          { href: `${home}#grades`, label: t("home.quick.grades"), icon: "star" },
-          { href: `${home}#payments`, label: t("home.quick.payments"), icon: "wallet" },
+          { href: "/student/schedule", label: t("home.quick.schedule"), icon: "calendar" },
+          { href: "/student/grades", label: t("home.quick.grades"), icon: "star" },
+          { href: "/student/payments", label: t("home.quick.payments"), icon: "wallet" },
           { href: "/profile", label: t("nav.profile"), icon: "user" },
         ]
       : [

@@ -233,13 +233,18 @@ Every role opens on a phone-app style home screen (`src/components/home.js`
 holds the building blocks: hero card, quick-action tiles, card rows, activity
 feed grouped by day):
 
-- **Student** (`/student`): card with this month's amount to pay and progress
-  (groups paid), attendance and average grade; quick actions (schedule,
-  attendance, homework, grades, payments); today's lessons; group cards;
-  homework cards; history (payments, grades, lessons); then full details.
+- **Student** (`/student`): card with this month's amount to pay, due date and
+  progress (groups paid), attendance and average grade; quick actions; today's
+  lessons; group cards; latest homework; history (payments, grades, lessons).
+  Full lists are separate pages: `/student/schedule`, `/student/attendance`,
+  `/student/homeworks`, `/student/grades` (average per group) and
+  `/student/payments` (this month per group + history). The phone tab bar links
+  to schedule, grades and payments.
 - **Admin / super admin** (`src/components/staff-home.js`): collected money for
-  the month with ‹ › month switch and progress, quick actions (new user, new
-  group, payments, debtors, reports), key numbers, debtors, latest payments.
+  the month with ‹ › month switch and progress (debt and pending), quick actions
+  (new user, new group, payments, debtors, reports), key numbers, an income
+  chart of the last 6 months (`src/components/income-chart.js`, plain CSS bars;
+  tap a bar to open that month), debtors, latest payments.
 - **Teacher** (`/teacher`): today's lessons (tap to open attendance; each shows
   "marked / not marked"), quick actions (attendance, give homework, grade, my
   groups, search) for the group of today's next lesson, numbers (students,
@@ -252,6 +257,14 @@ On phones the header becomes a compact top bar (avatar + name → profile,
 bell) and a floating bottom tab bar (`src/components/bottom-nav.js`). Wide
 screens keep the header menu. Language and light/dark mode are switched only
 on the login page and, once signed in, in Profile → Settings.
+
+## Payment due date
+
+Each month's fee is due by day `PAYMENT_DUE_DAY` (in `.env.local`, 1–28,
+default 10). A group member with no payment record is **pending** until that day
+and **debt** after it. Pending is shown separately on the payments page
+(filter + total), on the admin home and to the student; debtors lists and
+reports count only real debt. A record marked "debt" by an admin stays debt.
 
 ## Demo data
 

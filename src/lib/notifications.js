@@ -28,7 +28,7 @@ export const NOTIFIED_ROLES = ["super_admin", "student"];
 // Where a notice leads when opened.
 export function noticeLink(notice) {
   if (notice.kind === "monthly_report") return `/super-admin/reports?month=${notice.ref}`;
-  if (notice.kind === "payment_received") return "/student";
+  if (notice.kind === "payment_received") return "/student/payments";
   return "/notifications";
 }
 

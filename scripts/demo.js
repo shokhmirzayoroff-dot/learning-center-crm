@@ -171,7 +171,8 @@ db.transaction(() => {
     father: chance(0.8) ? phone() : null,
     mother: chance(0.9) ? phone() : null,
   });
-  const joinDate = () => `${shiftMonth(month, -between(0, MONTHS - 1))}-${String(between(1, 25)).padStart(2, "0")}`;
+  // About half the students were already there when the history starts; the rest joined later.
+  const joinDate = () => `${shiftMonth(month, chance(0.5) ? -(MONTHS - 1) : -between(0, MONTHS - 2))}-${String(between(1, 25)).padStart(2, "0")}`;
 
   for (let i = 1; i <= COUNTS.students; i++) {
     const id = student(i);
@@ -201,7 +202,7 @@ db.transaction(() => {
     db.prepare("UPDATE users SET is_active = 0 WHERE id = ?").run(id);
     // They paid for the months they studied.
     for (let m = joined.slice(0, 7); m < leftOn.slice(0, 7); m = shiftMonth(m, 1)) {
-      insertPayment.run(id, group.id, m, group.fee, "paid", `${m}-0${between(1, 9)} 10:00:00`, method(), null);
+      insertPayment.run(id, group.id, m, group.fee, "paid", `${m}-0${between(1, 9)}`, method(), null);
     }
   }
 
@@ -215,7 +216,7 @@ db.transaction(() => {
         const paidChance = m === month ? 0.7 : lazy ? 0.5 : 0.96;
         if (!chance(paidChance)) continue;
         const day = m === month ? Math.min(between(1, 10), Number(now.slice(8, 10))) : between(1, 15);
-        const paidAt = `${m}-${String(day).padStart(2, "0")} ${String(between(9, 19)).padStart(2, "0")}:${String(between(0, 59)).padStart(2, "0")}:00`;
+        const paidAt = `${m}-${String(day).padStart(2, "0")}`; // the app stores the payment day only
         const amount = chance(0.05) ? Math.round(group.fee * 0.9) : group.fee;
         insertPayment.run(id, group.id, m, amount, "paid", paidAt, method(), amount < group.fee ? "Chegirma 10%" : null);
         lastPaid.set(id, { group: group.id, month: m, amount, paidAt });
@@ -260,7 +261,8 @@ db.transaction(() => {
   const groupNames = new Map(db.prepare("SELECT id, name FROM groups").all().map((g) => [g.id, g.name]));
   for (const [studentId, p] of lastPaid) {
     const data = JSON.stringify({ month: p.month, group: groupNames.get(p.group), amount: p.amount, method: "cash" });
-    insertNotice.run(studentId, "payment_received", `${p.group}:${p.month}`, data, p.paidAt, chance(0.6) ? p.paidAt : null);
+    const at = `${p.paidAt} ${String(between(9, 19)).padStart(2, "0")}:${String(between(10, 59))}:00`;
+    insertNotice.run(studentId, "payment_received", `${p.group}:${p.month}`, data, at, chance(0.6) ? at : null);
   }
 
   for (const table of ["users", "groups", "group_students", "payments", "attendance", "homeworks", "grades", "notifications"]) {

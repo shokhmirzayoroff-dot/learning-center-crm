@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { getT } from "@/i18n";
 import { countUsersByRole, setupSteps } from "@/lib/dashboard";
-import { monthSummary, recentPayments, topDebtors } from "@/lib/payments";
-import { shiftMonth, today, yesterday } from "@/lib/dates";
+import { dueDate, incomeByMonth, monthSummary, recentPayments, topDebtors } from "@/lib/payments";
+import { currentMonth, shiftMonth, today, yesterday } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import Avatar from "@/components/avatar";
 import Icon from "@/components/icons";
 import StatCard from "@/components/stat-card";
 import SetupSteps from "@/components/setup-steps";
+import IncomeChart from "@/components/income-chart";
 import { ActivityFeed, HeroButton, HeroCard, QuickActions, SectionTitle, groupByDay } from "@/components/home";
 
 // Home screen for admins and the super admin: month money card with month switcher,
@@ -17,9 +18,19 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   const s = monthSummary(month);
   const debtors = topDebtors(month, 5);
   const users = countUsersByRole();
-  const expected = s.collected + s.debt_amount;
+  const expected = s.collected + s.debt_amount + s.pending_amount;
   const percent = expected ? Math.round((s.collected / expected) * 100) : 0;
   const money = (amount) => t("home.money", { amount: formatMoney(amount) });
+  const pendingText = t("home.pendingLine", { amount: formatMoney(s.pending_amount), count: s.pending_count, date: dueDate(month) });
+  const monthName = (m) => `${t(`months.${Number(m.slice(5))}`)} ${m.slice(0, 4)}`;
+  const chartLabels = {
+    title: t("home.income"),
+    vsPrevious: t("home.vsPrevious"),
+    inProgress: t("home.inProgress"),
+    money,
+    monthName,
+    monthShort: (m) => t(`monthsShort.${Number(m.slice(5))}`),
+  };
 
   const feed = recentPayments(6).map((p) => ({
     date: p.paid_at, icon: "wallet", tone: "success", title: p.full_name,
@@ -58,9 +69,10 @@ export default async function StaffHome({ month, basePath, isSuper }) {
           <div className="h-2 overflow-hidden rounded-full bg-white/20">
             <div className="h-full rounded-full bg-gradient-to-r from-teal-300 to-amber-300" style={{ width: `${percent}%` }} />
           </div>
-          <div className="mt-1.5 flex justify-between gap-3 text-xs text-white/75">
+          <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-xs text-white/75">
             <span>{t("home.collectedShare", { percent })}</span>
             <span>{t("home.debtLine", { amount: formatMoney(s.debt_amount), count: s.debt_count })}</span>
+            {s.pending_count > 0 && <span className="w-full">{pendingText}</span>}
           </div>
         </div>
         <div className="mt-5">
@@ -88,10 +100,17 @@ export default async function StaffHome({ month, basePath, isSuper }) {
           <StatCard tone="secondary" label={t("dashboard.teachers")} value={users.teacher ?? 0} />
           {isSuper ? (
             <StatCard tone="primary" label={t("dashboard.admins")} value={users.admin ?? 0} />
+          ) : s.pending_count > 0 ? (
+            <StatCard tone="accent" label={t("payments.pending")} value={s.pending_count} />
           ) : (
             <StatCard tone="danger" label={t("dashboard.debtorsMonth", { month })} value={s.debt_count} />
           )}
         </div>
+      </section>
+
+      <section className="min-w-0 space-y-3">
+        <SectionTitle title={t("home.income")} href={isSuper ? `/super-admin/reports?month=${month}` : undefined} moreLabel={t("nav.reports")} />
+        <IncomeChart data={incomeByMonth(month, 6)} month={month} unfinished={month >= currentMonth()} basePath={basePath} labels={chartLabels} />
       </section>
 
       <div className="grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-4">
@@ -102,7 +121,10 @@ export default async function StaffHome({ month, basePath, isSuper }) {
             moreLabel={t("home.all")}
           />
           {debtors.length === 0 ? (
-            <p className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">{t("dashboard.noDebtors")}</p>
+            <p className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
+              {t("dashboard.noDebtors")}
+              {s.pending_count > 0 && <span className="mt-1 block text-accent">{pendingText}</span>}
+            </p>
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
               {debtors.map((d) => (

@@ -1,15 +1,31 @@
 import "server-only";
 import { getDb } from "@/lib/db";
+import { shiftMonth, today } from "@/lib/dates";
+
+// Day of the month by which the month's fee must be paid (PAYMENT_DUE_DAY, default 10).
+// Until then an unpaid month is "pending"; after it, "debt".
+export const PAYMENT_DUE_DAY = Math.min(Math.max(Number.parseInt(process.env.PAYMENT_DUE_DAY, 10) || 10, 1), 28);
+
+// 'YYYY-MM-DD' due date of a month.
+export function dueDate(month) {
+  return `${month}-${String(PAYMENT_DUE_DAY).padStart(2, "0")}`;
+}
+
+// true while an unpaid month is not overdue yet (today is on or before its due date).
+export function isBeforeDue(month) {
+  return today() <= dueDate(month);
+}
 
 // One row per student per group for a month.
-// A student without a payment record that month counts as "debt" (not paid yet),
-// and the amount defaults to the group's monthly fee.
+// A student without a payment record that month is "pending" until the due date
+// and "debt" after it; the amount defaults to the group's monthly fee.
+// Parameters: (beforeDue 0|1, month).
 const SHEET_SQL = `
   SELECT u.id AS student_id, u.full_name, u.photo_path, u.phone,
          g.id AS group_id, g.name AS group_name, g.monthly_fee,
          p.id AS payment_id, p.paid_at, p.note, p.method,
          COALESCE(p.amount, g.monthly_fee) AS amount,
-         COALESCE(p.status, 'debt') AS status
+         COALESCE(p.status, CASE WHEN ? THEN 'pending' ELSE 'debt' END) AS status
   FROM group_students gs
   JOIN users u ON u.id = gs.student_id
   JOIN groups g ON g.id = gs.group_id
@@ -17,24 +33,26 @@ const SHEET_SQL = `
     ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
   WHERE (u.is_active = 1 OR p.id IS NOT NULL)`;
 
+const sheetArgs = (month) => [isBeforeDue(month) ? 1 : 0, month];
+
 export function paymentSheet({ month, groupId, status, method }) {
   const where = [];
-  const args = [month];
+  const args = sheetArgs(month);
   if (groupId) {
-    where.push("g.id = ?");
+    where.push("group_id = ?");
     args.push(groupId);
   }
   if (status) {
-    where.push("COALESCE(p.status, 'debt') = ?");
+    where.push("status = ?");
     args.push(status);
   }
   if (method) {
-    where.push("p.method = ?");
+    where.push("method = ?");
     args.push(method);
   }
-  const extra = where.length ? ` AND ${where.join(" AND ")}` : "";
+  const filter = where.length ? ` WHERE ${where.join(" AND ")}` : "";
   return getDb()
-    .prepare(`${SHEET_SQL}${extra} ORDER BY g.name, u.full_name`)
+    .prepare(`SELECT * FROM (${SHEET_SQL})${filter} ORDER BY group_name, full_name`)
     .all(...args);
 }
 
@@ -66,10 +84,12 @@ export function monthSummary(month) {
               COALESCE(SUM(CASE WHEN status = 'paid' THEN amount END), 0) AS collected,
               COALESCE(SUM(CASE WHEN status = 'debt' THEN amount END), 0) AS debt_amount,
               COUNT(CASE WHEN status = 'debt' THEN 1 END) AS debt_count,
+              COALESCE(SUM(CASE WHEN status = 'pending' THEN amount END), 0) AS pending_amount,
+              COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_count,
               COUNT(CASE WHEN status = 'paid' THEN 1 END) AS paid_count
        FROM (${SHEET_SQL})`,
     )
-    .get(month);
+    .get(...sheetArgs(month));
   const students = db.prepare("SELECT COUNT(*) FROM users WHERE role = 'student' AND is_active = 1").pluck().get();
   // A group is active when it has at least one active student.
   const activeGroups = db
@@ -86,7 +106,7 @@ export function monthSummary(month) {
 export function topDebtors(month, limit = 8) {
   return getDb()
     .prepare(`SELECT * FROM (${SHEET_SQL}) WHERE status = 'debt' ORDER BY amount DESC, full_name LIMIT ?`)
-    .all(month, limit);
+    .all(...sheetArgs(month), limit);
 }
 
 // Latest paid records (any month), newest payment date first, for the dashboard feed.
@@ -101,4 +121,21 @@ export function recentPayments(limit = 6) {
        ORDER BY p.paid_at DESC, p.id DESC LIMIT ?`,
     )
     .all(limit);
+}
+
+// Money collected per month for the last `count` months up to `month` (oldest first),
+// by the month the fee is for. Months without payments are 0.
+export function incomeByMonth(month, count = 6) {
+  const first = shiftMonth(month, -(count - 1));
+  const rows = getDb()
+    .prepare(
+      `SELECT month, SUM(amount) AS collected FROM payments
+       WHERE status = 'paid' AND month BETWEEN ? AND ? GROUP BY month`,
+    )
+    .all(first, month);
+  const byMonth = new Map(rows.map((r) => [r.month, r.collected]));
+  return Array.from({ length: count }, (_, i) => {
+    const m = shiftMonth(first, i);
+    return { month: m, collected: byMonth.get(m) ?? 0 };
+  });
 }

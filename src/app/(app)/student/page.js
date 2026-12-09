@@ -3,28 +3,15 @@ import { getT } from "@/i18n";
 import { currentMonth, today, todayWeekday, yesterday } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { studentAttendance, studentGrades, studentGroups, studentHomeworks, studentPayments } from "@/lib/student";
-import { Card } from "@/components/ui";
 import { ActivityFeed, CardRow, HeroButton, HeroCard, IconBubble, QuickActions, SectionTitle, groupByDay } from "@/components/home";
 import Icon from "@/components/icons";
+import { Badge, Empty } from "@/components/student-ui";
+import { dueDate, isBeforeDue } from "@/lib/payments";
 
 export async function generateMetadata() {
   const t = await getT();
   return { title: t("roles.student") };
 }
-
-const BADGE = {
-  paid: "bg-success-soft text-success",
-  debt: "bg-danger-soft text-danger",
-  present: "bg-success-soft text-success",
-  late: "bg-accent-soft text-accent",
-  absent: "bg-danger-soft text-danger",
-};
-
-const Badge = ({ kind, children }) => (
-  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[kind] ?? "bg-soft text-muted"}`}>{children}</span>
-);
-
-const Empty = ({ children }) => <p className="text-sm text-muted">{children}</p>;
 
 // Soft colours for the group cards, one after another.
 const GROUP_TONES = [
@@ -33,17 +20,19 @@ const GROUP_TONES = [
   "from-accent-soft to-surface border-accent",
 ];
 
-// Student home: payment card, quick actions, today's lessons, groups, homework,
-// activity history, then the full schedule, attendance, grades and payments.
+// Student home: payment card, quick actions, today's lessons, groups, homework
+// and activity history. Full lists live on /student/schedule, attendance,
+// homeworks, grades and payments.
 export default async function StudentPage() {
   const user = await requireUser(["student"]);
   const t = await getT();
   const month = currentMonth();
   const { groups, schedule } = studentGroups(user.id, month);
   const attendance = studentAttendance(user.id);
-  const homeworks = studentHomeworks(user.id);
+  const homeworks = studentHomeworks(user.id, 6);
   const grades = studentGrades(user.id);
-  const payments = studentPayments(user.id);
+  const payments = studentPayments(user.id, 12);
+  const unpaidStatus = isBeforeDue(month) ? "pending" : "debt";
 
   const lessons = Object.values(attendance.totals).reduce((a, b) => a + b, 0);
   const attended = (attendance.totals.present ?? 0) + (attendance.totals.late ?? 0);
@@ -54,10 +43,6 @@ export default async function StudentPage() {
   const paidCount = groups.length - unpaid.length;
   const todayLessons = schedule.filter((s) => s.weekday === todayWeekday());
   const money = (amount) => t("home.money", { amount: formatMoney(amount) });
-  const paymentLabel = (p) =>
-    [t("payments.paid"), formatMoney(p.paid_amount ?? p.amount), p.method && t(`payments.methods.${p.method}`), p.paid_at]
-      .filter(Boolean)
-      .join(" · ");
 
   // History: payments received, grades and attendance, newest first.
   const ATTENDANCE_LOOK = { present: ["checkCircle", "success"], late: ["clock", "accent"], absent: ["alert", "danger"] };
@@ -69,7 +54,7 @@ export default async function StudentPage() {
         subtitle: `${p.group_name} · ${p.month}`, value: `+${formatMoney(p.amount)}`, valueTone: "success",
         meta: p.method ? t(`payments.methods.${p.method}`) : null,
       })),
-    ...grades.map((g) => ({
+    ...grades.slice(0, 10).map((g) => ({
       date: g.graded_at, icon: "star", tone: "primary", title: g.homework ?? t("home.newGrade"),
       subtitle: g.group_name, value: g.score, valueTone: "primary", meta: t("home.newGrade"),
     })),
@@ -98,6 +83,7 @@ export default async function StudentPage() {
           <>
             <div className="mt-1 text-sm text-white/75">{t("home.toPay")}</div>
             <div className="text-3xl font-bold tracking-tight sm:text-4xl">{money(toPay)}</div>
+            <div className="mt-1 text-xs text-white/75">{t("payments.dueOn", { date: dueDate(month) })}</div>
           </>
         )}
         {groups.length > 0 && (
@@ -120,22 +106,22 @@ export default async function StudentPage() {
               </div>
             ))}
           </div>
-          <HeroButton href="#payments">{t("home.paymentHistory")}</HeroButton>
+          <HeroButton href="/student/payments">{t("home.paymentHistory")}</HeroButton>
         </div>
       </HeroCard>
 
       <QuickActions
         items={[
-          { href: "#schedule", label: t("home.quick.schedule"), icon: "calendar", tone: "secondary" },
-          { href: "#attendance", label: t("home.quick.attendance"), icon: "checkCircle", tone: "success" },
-          { href: "#homeworks", label: t("home.quick.homeworks"), icon: "book", tone: "accent" },
-          { href: "#grades", label: t("home.quick.grades"), icon: "star", tone: "primary" },
-          { href: "#payments", label: t("home.quick.payments"), icon: "wallet", tone: "danger" },
+          { href: "/student/schedule", label: t("home.quick.schedule"), icon: "calendar", tone: "secondary" },
+          { href: "/student/attendance", label: t("home.quick.attendance"), icon: "checkCircle", tone: "success" },
+          { href: "/student/homeworks", label: t("home.quick.homeworks"), icon: "book", tone: "accent" },
+          { href: "/student/grades", label: t("home.quick.grades"), icon: "star", tone: "primary" },
+          { href: "/student/payments", label: t("home.quick.payments"), icon: "wallet", tone: "danger" },
         ]}
       />
 
       <section className="space-y-3">
-        <SectionTitle title={t("home.today")} />
+        <SectionTitle title={t("home.today")} href="/student/schedule" moreLabel={t("home.all")} />
         {todayLessons.length === 0 ? (
           <p className="rounded-2xl bg-secondary-soft px-4 py-3 text-sm text-secondary">{t("home.noLessonsToday")}</p>
         ) : (
@@ -152,7 +138,7 @@ export default async function StudentPage() {
       </section>
 
       <section className="space-y-3">
-        <SectionTitle title={t("student.groups")} />
+        <SectionTitle title={t("student.groups")} href="/student/payments" moreLabel={t("home.quick.payments")} />
         {groups.length === 0 ? (
           <Empty>{t("dashboard.noStudentGroups")}</Empty>
         ) : (
@@ -161,8 +147,8 @@ export default async function StudentPage() {
               <div key={g.id} className={`w-64 shrink-0 snap-start rounded-2xl border-t-4 bg-gradient-to-br p-4 shadow-sm ring-1 ring-line sm:w-auto ${GROUP_TONES[i % 3]}`}>
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-semibold">{g.name}</span>
-                  <Badge kind={g.payment_status ?? "debt"}>
-                    {g.payment_status === "paid" ? t("payments.paid") : t("payments.notRecorded")}
+                  <Badge kind={g.payment_status ?? unpaidStatus}>
+                    {t(`payments.${g.payment_status ?? unpaidStatus}`)}
                   </Badge>
                 </div>
                 <div className="mt-1 text-sm text-muted">{g.teacher ?? "—"}</div>
@@ -174,7 +160,7 @@ export default async function StudentPage() {
       </section>
 
       <section className="space-y-3">
-        <SectionTitle id="homeworks" title={t("student.homeworks")} />
+        <SectionTitle title={t("student.homeworks")} href="/student/homeworks" moreLabel={t("home.all")} />
         {homeworks.length === 0 ? (
           <Empty>{t("teacher.homeworks.empty")}</Empty>
         ) : (
@@ -201,92 +187,6 @@ export default async function StudentPage() {
         <ActivityFeed days={days} empty={t("home.noHistory")} />
       </section>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div id="schedule" className="min-w-0 scroll-mt-20">
-          <Card tone="secondary" title={t("student.schedule")}>
-            {schedule.length === 0 ? (
-              <Empty>{t("student.noSchedule")}</Empty>
-            ) : (
-              <ul className="space-y-1 text-sm">
-                {schedule.map((s, i) => (
-                  <li key={i} className={`flex justify-between gap-3 rounded-lg px-2 py-1 ${s.weekday === todayWeekday() ? "bg-surface font-medium" : ""}`}>
-                    <span className="w-28 shrink-0 font-medium">{t(`weekdays.${s.weekday}`)}</span>
-                    <span className="flex-1 truncate text-muted">{s.group_name}</span>
-                    <span className="shrink-0">{s.start_time}–{s.end_time}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
-
-        <div id="attendance" className="min-w-0 scroll-mt-20">
-          <Card tone="accent" title={t("student.attendance")}>
-            {lessons === 0 ? (
-              <Empty>{t("student.noAttendance")}</Empty>
-            ) : (
-              <>
-                <div className="mb-3 flex flex-wrap gap-2">
-                  {["present", "late", "absent"].map((s) => (
-                    <Badge key={s} kind={s}>{t(`teacher.attendance.${s}`)}: {attendance.totals[s] ?? 0}</Badge>
-                  ))}
-                </div>
-                <ul className="divide-y divide-line text-sm">
-                  {attendance.recent.slice(0, 8).map((a, i) => (
-                    <li key={i} className="flex items-center justify-between gap-3 py-1.5">
-                      <span>{a.lesson_date} <span className="text-muted">· {a.group_name}</span></span>
-                      <Badge kind={a.status}>{t(`teacher.attendance.${a.status}`)}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </Card>
-        </div>
-
-        <div id="grades" className="min-w-0 scroll-mt-20">
-          <Card tone="primary" title={t("student.grades")}>
-            {grades.length === 0 ? (
-              <Empty>{t("teacher.grades.empty")}</Empty>
-            ) : (
-              <ul className="divide-y divide-line text-sm">
-                {grades.map((g, i) => (
-                  <li key={i} className="flex items-start justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <div className="font-medium">{g.homework ?? t("teacher.grades.noHomework")}</div>
-                      <div className="text-muted">
-                        {g.group_name} · {g.graded_at.slice(0, 10)}{g.comment && ` · ${g.comment}`}
-                      </div>
-                    </div>
-                    <span className="shrink-0 text-lg font-semibold text-primary">{g.score}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
-
-        <div id="payments" className="min-w-0 scroll-mt-20">
-          <Card tone="secondary" title={t("student.payments")}>
-            {payments.length === 0 ? (
-              <Empty>{t("student.noPayments")}</Empty>
-            ) : (
-              <ul className="divide-y divide-line text-sm">
-                {payments.map((p, i) => (
-                  <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>
-                      <span className="font-medium">{p.month}</span> <span className="text-muted">· {p.group_name}</span>
-                    </span>
-                    <Badge kind={p.status}>
-                      {p.status === "paid" ? paymentLabel(p) : `${t("payments.debt")} · ${formatMoney(p.amount)}`}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
-      </div>
     </div>
   );
 }
