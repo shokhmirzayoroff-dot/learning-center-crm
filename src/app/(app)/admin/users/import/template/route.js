@@ -10,7 +10,7 @@ export async function GET() {
   const rows = [
     IMPORT_COLUMNS,
     ["Aliyev Vali", "vali.aliyev", "", "student", "+998901234567", "", "2010-05-03", "+998901112233", "+998904445566", "Toshkent"],
-    ["Karimova Nodira", "nodira.k", "parol1234", "teacher", "+998935556677", "", "", "", "", ""],
+    ["Karimova Nodira", "nodira.k", "parol1234", "teacher", "+998935556677", "", "", "", "", "Toshkent, Chilonzor"],
   ];
   const file = buildXlsx([{ name: "Users", rows, widths: [24, 18, 14, 10, 16, 20, 12, 16, 16, 20] }]);
   return new Response(file, {

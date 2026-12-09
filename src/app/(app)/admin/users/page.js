@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { manageableRoles, STAFF_ROLES } from "@/lib/permissions";
 import { listUsers } from "@/lib/users";
+import { missingDetails } from "@/lib/validation";
 import { ButtonLink, PageHeader, StatusBadge, inputClass } from "@/components/ui";
 import Avatar from "@/components/avatar";
 import Pager, { pagerLabels } from "@/components/pager";
@@ -27,7 +28,7 @@ export default async function UsersPage({ searchParams }) {
   const params = await searchParams;
   const q = String(params.q ?? "").trim();
   const role = roles.includes(params.role) ? params.role : "";
-  const status = ["active", "inactive"].includes(params.status) ? params.status : "";
+  const status = ["active", "inactive", "incomplete"].includes(params.status) ? params.status : "";
   const paging = paginate(listUsers({ roles, q, role, status }), params.page);
   const users = paging.items;
   const statusLabels = { active: t("common.active"), inactive: t("common.inactive") };
@@ -59,6 +60,7 @@ export default async function UsersPage({ searchParams }) {
           <option value="">{t("common.status")}: {t("common.all")}</option>
           <option value="active">{t("common.active")}</option>
           <option value="inactive">{t("common.inactive")}</option>
+          <option value="incomplete">{t("users.incomplete")}</option>
         </select>
         <button type="submit" className="rounded-lg border border-line-strong bg-surface px-4 py-2 hover:bg-soft">
           {t("common.search")}
@@ -82,6 +84,9 @@ export default async function UsersPage({ searchParams }) {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-sm">
+                  {u.is_active && missingDetails(u).length > 0 && (
+                    <span className="hidden rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger sm:inline">{t("users.incomplete")}</span>
+                  )}
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_BADGE[u.role]}`}>{t(`roles.${u.role}`)}</span>
                   <StatusBadge active={u.is_active} labels={statusLabels} />
                 </div>

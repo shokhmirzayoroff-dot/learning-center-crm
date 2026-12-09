@@ -467,7 +467,9 @@ const uz = {
       password: "Parol (kamida 8 belgi). Bo'sh qoldirsangiz, ilova o'zi parol yaratadi",
       role: "student yoki teacher (bo'sh bo'lsa student)",
       group: "Guruh nomi, faqat o'quvchilar uchun (ixtiyoriy)",
-      other: "Telefon, tug'ilgan sana, ota-ona telefoni, manzil (ixtiyoriy)",
+      address: "Yashash manzili (o'quvchi va o'qituvchi uchun majburiy)",
+      parents: "Otasining telefoni o'quvchi uchun majburiy, onasiniki ixtiyoriy",
+      other: "Telefon, tug'ilgan sana (ixtiyoriy)",
     },
     file: "Fayl (.xlsx yoki .csv)",
     submit: "Tekshirish va qo'shish",
@@ -592,6 +594,10 @@ const uz = {
     1: "Du", 2: "Se", 3: "Ch", 4: "Pa", 5: "Ju", 6: "Sh", 7: "Ya",
   },
   users: {
+    incomplete: "Ma'lumot to'liq emas",
+    missing: { address: "yashash manzili", parentPhone: "otasining telefoni" },
+    missingStaff: "Ma'lumot to'liq emas: {list}. Quyidagi formada to'ldiring.",
+    missingSelf: "Ma'lumotingiz to'liq emas: {list}. Iltimos, to'ldiring.",
     title: "Foydalanuvchilar",
     new: "Yangi foydalanuvchi",
     editTitle: "Foydalanuvchini tahrirlash",
@@ -774,6 +780,8 @@ const uz = {
     back: "Orqaga",
   },
   profile: {
+    addressHint: "O'quvchi va o'qituvchi uchun majburiy.",
+    parentHint: "Otasining telefoni majburiy, onasiniki ixtiyoriy.",
     install: {
       title: "Ilovani o'rnatish",
       button: "Ilovani o'rnatish",
@@ -801,6 +809,8 @@ const uz = {
     newPassword: "Yangi parol",
     passwordChanged: "Parol o'zgartirildi. Boshqa qurilmalardan chiqarildi.",
     errors: {
+    addressRequired: "Yashash manzilini kiriting (o'quvchi va o'qituvchi uchun majburiy).",
+    parentRequired: "Otasining telefon raqamini kiriting (o'quvchi uchun majburiy).",
       birthDate: "To'g'ri tug'ilgan sanani kiriting.",
       address: "Manzil juda uzun (200 belgigacha).",
       photoMissing: "Avval rasmni tanlang.",

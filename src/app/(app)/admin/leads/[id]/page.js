@@ -72,6 +72,18 @@ export default async function LeadPage({ params, searchParams }) {
                   </select>
                 </Field>
               </div>
+              <Field label={t("profile.address")} htmlFor="convert_address">
+                <input id="convert_address" name="address" required maxLength={200} className={inputClass} />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t("profile.fatherPhone")} htmlFor="convert_father">
+                  <input id="convert_father" name="father_phone" type="tel" required placeholder="+998 90 123 45 67" className={inputClass} />
+                </Field>
+                <Field label={`${t("profile.motherPhone")} (${t("common.optional")})`} htmlFor="convert_mother">
+                  <input id="convert_mother" name="mother_phone" type="tel" placeholder="+998 90 123 45 67" className={inputClass} />
+                </Field>
+              </div>
+              <p className="text-xs text-muted">{t("profile.parentHint")}</p>
             </ActionForm>
           </Card>
         )

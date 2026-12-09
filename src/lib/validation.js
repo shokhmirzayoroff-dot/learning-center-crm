@@ -30,7 +30,20 @@ export function readProfileDetails(formData, role) {
     return { errorKey: "profile.errors.birthDate" };
   }
   if (values.address && values.address.length > 200) return { errorKey: "profile.errors.address" };
+  // Home address is required for students and teachers; students also need their father's phone.
+  if (ADDRESS_ROLES.includes(role) && !values.address) return { errorKey: "profile.errors.addressRequired" };
+  if (isStudent && !values.father_phone) return { errorKey: "profile.errors.parentRequired" };
   return { values };
+}
+
+export const ADDRESS_ROLES = ["student", "teacher"];
+
+// Which required details a saved user is missing (records made before these became required).
+export function missingDetails(user) {
+  const missing = [];
+  if (ADDRESS_ROLES.includes(user.role) && !user.address) missing.push("address");
+  if (user.role === "student" && !user.father_phone) missing.push("parentPhone");
+  return missing;
 }
 
 // `role`: the existing user's role when editing; on create it comes from the form.
@@ -187,6 +200,10 @@ export function readConvertForm(formData) {
   };
   if (!USERNAME_RE.test(values.username)) return { errorKey: "users.errors.username" };
   if (values.password.length < 8) return { errorKey: "users.errors.password" };
+  // The new student's address and parents' phones (the student's own phone comes from the lead).
+  const details = readProfileDetails(formData, "student");
+  if (details.errorKey) return details;
+  values.details = details.values;
   return { values };
 }
 

@@ -57,7 +57,7 @@ export async function convertLeadAction(formData) {
     // No group picked here: use the group saved on the lead (trial group), if any.
     const groupId = validGroup(values.group_id ?? lead.group_id);
     if (groupId && isGroupFull(groupId)) return { error: t("groups.errors.full", { capacity: getGroup(groupId).capacity }) };
-    studentId = convertLead(lead, { username: values.username, password: values.password, groupId });
+    studentId = convertLead(lead, { username: values.username, password: values.password, groupId, details: values.details });
   } catch (e) {
     if (e?.code === "SQLITE_CONSTRAINT_UNIQUE") return { error: t("users.errors.usernameTaken") };
     throw e;

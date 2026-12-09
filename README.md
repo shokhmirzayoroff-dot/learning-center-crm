@@ -335,7 +335,8 @@ The files are written by `src/lib/xlsx.js` (a small built-in writer, no library)
 from an `.xlsx` or `.csv` file (up to 500 rows; read by `src/lib/xlsx-read.js`, no libraries).
 Download the sample file there. Columns: `full_name`, `username` (required), `password`
 (empty = the app makes one and shows it once), `role` (student / teacher), `group` (exact group
-name, students only), `phone`, `birth_date`, `father_phone`, `mother_phone`, `address`.
+name, students only), `address` (required for students and teachers), `father_phone`,
+`mother_phone` (father's phone required for students), `phone`, `birth_date`.
 Uzbek and Russian column names also work. Every row is checked first; if any row is wrong,
 nothing is added and the errors are listed by row number.
 
@@ -652,6 +653,11 @@ Every user has a **Profile** page (`/profile`, also the avatar in the header):
   password required; other devices are logged out).
 - Name, username and role stay admin-only. Admins edit all of these fields,
   and the photo, on the user page.
+- **Required:** home address for students and teachers, and the father's
+  phone for students (mother's phone stays optional). This is checked on the user
+  form, the profile page, lead → student and the Excel import. Older records
+  without them still work: they show a "Missing info" mark (users list filter,
+  user page and the person's own profile) until someone fills them in.
 
 ## Payments and dashboard (Phase 5)
 
