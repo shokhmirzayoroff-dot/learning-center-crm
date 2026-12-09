@@ -329,6 +329,19 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Teaching reports
+
+`/admin/insights` (admins and super admin; "Reports" in the menu for admins, a "Teaching reports"
+tab next to the money report for the super admin) has three tabs:
+
+- **Attendance:** center attendance for the month, every group's attendance (lowest first,
+  under 70% marked red) and the students who missed 2+ lessons.
+- **Teachers:** per teacher: groups / students, lessons, attendance, average grade, homeworks
+  given and students who left in the month.
+- **Risk of leaving:** students with warning signs in the last 30 days: attendance under 70%,
+  missed the last 2 lessons, average grade under 60, or unpaid debt (this or last month).
+  2+ signs = high risk (shown by default). Each card opens the student card.
+
 ## Lesson topics, homework files and deadlines
 
 - **Lesson topic:** on the attendance page the teacher can write the lesson's topic and a short note.

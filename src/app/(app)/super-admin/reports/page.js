@@ -9,6 +9,7 @@ import Avatar from "@/components/avatar";
 import Icon from "@/components/icons";
 import MonthFilter from "@/components/month-filter";
 import StatCard from "@/components/stat-card";
+import ReportTabs from "@/components/report-tabs";
 
 const EVENT_TONE = { joined: "primary", left: "danger", graduated: "secondary" };
 const EVENT_BADGE = {
@@ -56,6 +57,7 @@ export default async function ReportsPage({ searchParams }) {
           </a>
         }
       />
+      <ReportTabs active="money" t={t} />
       <MonthFilter month={month} label={t("payments.month")} submitLabel={t("dashboard.showMonth")} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

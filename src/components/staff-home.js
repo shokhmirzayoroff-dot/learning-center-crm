@@ -111,7 +111,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
           { href: `/admin/payments?month=${month}&status=debt`, label: t("home.debtors"), icon: "alert", tone: "danger" },
           isSuper
             ? { href: "/super-admin/reports", label: t("nav.reports"), icon: "report", tone: "accent" }
-            : { href: "/admin/groups", label: t("nav.groups"), icon: "groups", tone: "accent" },
+            : { href: "/admin/insights", label: t("nav.reports"), icon: "report", tone: "accent" },
         ]}
       />
 
