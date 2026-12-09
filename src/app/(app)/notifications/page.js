@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { NOTIFIED_ROLES, listNotifications } from "@/lib/notifications";
-import { formatMoney } from "@/lib/format";
+import { noticeText } from "@/lib/notice-text";
 import { localDateTime, today, yesterday } from "@/lib/dates";
 import Icon from "@/components/icons";
 import { markAllRead, openNotification } from "./actions";
@@ -19,20 +19,6 @@ const KINDS = {
   monthly_report: { icon: "report", box: "bg-accent-soft text-accent", filter: "reports" },
 };
 const FILTERS = ["all", "unread", "payments", "reports"];
-
-// Text of a notice: its kind's sentence filled with the saved details.
-function noticeText(t, n) {
-  const d = n.data;
-  // A reminder reads differently once the payment window is over.
-  const key = n.kind === "payment_reminder" && d.overdue ? "payment_overdue" : n.kind;
-  return t(`notifications.kinds.${key}`, {
-    month: d.month ?? n.ref,
-    group: d.group,
-    amount: d.amount != null && formatMoney(d.amount),
-    method: d.method && t(`payments.methods.${d.method}`),
-    due: d.due,
-  });
-}
 
 // Notification centre: filter tabs with counts, notices grouped by day,
 // unread ones marked with a colour bar and a "New" label.

@@ -279,8 +279,33 @@ The notice is refreshed once a day (shown as new again) instead of piling up,
 and it disappears when an admin marks the month paid. The server checks every
 hour from 09:00 local time (`src/lib/reminders.js`, started in
 `src/instrumentation.js`). `npm run reminders` sends them by hand, e.g. from a
-cron job. Phone push notifications can hook into the same place once the app
-is hosted on HTTPS.
+cron job. Each reminder is also sent to the phone screen (see below).
+
+## Phone notifications (Web Push)
+
+Every notice (payment reminder, payment received, monthly report) is also sent
+as a push message to the devices where the user allowed notifications, in the
+language they used when allowing it. It appears on the lock screen even when
+the app is closed; tapping it opens the right page.
+
+- Students and the super admin turn it on in **Profile → Settings → App and
+  notifications** (with a "Send a test" button), or from the invitation card on
+  their home screen.
+- Android (Chrome, Samsung Internet, Firefox) and computers: works in the
+  browser or the installed app.
+- iPhone / iPad: only after **Share → Add to Home Screen** (iOS 16.4+), then
+  open the app from the home screen and turn notifications on there.
+- Needs HTTPS (any real hosting); `localhost` works for testing on a computer.
+- Keys: created automatically on first start and kept in the database
+  (`app_settings`). To set your own: `npx web-push generate-vapid-keys`, then
+  `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT=mailto:you@…` in
+  `.env.local`. Never change the keys later, or every device must allow
+  notifications again.
+- Code: `src/lib/push.js` (sending, `web-push` library), `public/sw.js` (shows
+  the message), `src/components/push-toggle.js` (on/off button).
+- The Google Play / App Store builds (Capacitor) open the site in a WebView,
+  where Web Push does not work; those would need Firebase push later. Until
+  then, install the app from the browser (PWA) to get notifications.
 
 ## Excel export
 

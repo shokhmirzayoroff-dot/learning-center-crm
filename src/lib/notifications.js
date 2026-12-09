@@ -1,9 +1,10 @@
 import "server-only";
 import { getDb } from "@/lib/db";
 import { currentMonth, shiftMonth } from "@/lib/dates";
+import { pushNotice } from "@/lib/push";
 
 // In-app notifications. notify() is the single place that creates them,
-// so web push (PWA phase) can be added here later.
+// and it also sends them as push messages (src/lib/push.js).
 // One notice per user + kind + ref. With refresh, an existing notice is
 // updated and shown as new again (e.g. a payment marked paid a second time).
 export function notify(userId, kind, ref, { data = null, refresh = false } = {}) {
@@ -13,7 +14,9 @@ export function notify(userId, kind, ref, { data = null, refresh = false } = {})
        ON CONFLICT (user_id, kind, ref)
        DO UPDATE SET data = excluded.data, created_at = datetime('now'), read_at = NULL`
     : "INSERT OR IGNORE INTO notifications (user_id, kind, ref, data) VALUES (?, ?, ?, ?)";
-  getDb().prepare(sql).run(userId, kind, ref, json);
+  const changed = getDb().prepare(sql).run(userId, kind, ref, json).changes;
+  // Also to the user's phones / browsers that allowed notifications (not awaited).
+  if (changed) pushNotice(userId, { kind, ref, data: data ?? {} });
 }
 
 // Once a month is over, its report notice is created for the super admin.
@@ -25,12 +28,7 @@ export function ensureMonthlyReportNotice(userId) {
 // Roles that see the notification bell.
 export const NOTIFIED_ROLES = ["super_admin", "student"];
 
-// Where a notice leads when opened.
-export function noticeLink(notice) {
-  if (notice.kind === "monthly_report") return `/super-admin/reports?month=${notice.ref}`;
-  if (notice.kind === "payment_received" || notice.kind === "payment_reminder") return "/student/payments";
-  return "/notifications";
-}
+export { noticeLink } from "@/lib/notice-text";
 
 const parse = (row) => ({ ...row, data: row.data ? JSON.parse(row.data) : {} });
 

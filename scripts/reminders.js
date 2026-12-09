@@ -5,6 +5,6 @@ import { initDb } from "../src/lib/db/index.js";
 import { sendPaymentReminders } from "../src/lib/reminders.js";
 
 const db = initDb();
-const sent = sendPaymentReminders({ hour: 12 });
+const sent = await sendPaymentReminders({ hour: 12 });
 console.log(`[reminders] ${sent} payment reminders sent or refreshed.`);
 db.close();

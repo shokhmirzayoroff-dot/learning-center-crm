@@ -6,6 +6,9 @@ import { studentAttendance, studentGrades, studentGroups, studentHomeworks, stud
 import { ActivityFeed, CardRow, HeroButton, HeroCard, IconBubble, QuickActions, SectionTitle, groupByDay } from "@/components/home";
 import Icon from "@/components/icons";
 import { Badge, Empty } from "@/components/student-ui";
+import PushToggle from "@/components/push-toggle";
+import { vapidKeys } from "@/lib/push";
+import { pushLabels } from "@/lib/push-labels";
 import { dueDate, isBeforeDue } from "@/lib/payments";
 
 export async function generateMetadata() {
@@ -109,6 +112,8 @@ export default async function StudentPage() {
           <HeroButton href="/student/payments">{t("home.paymentHistory")}</HeroButton>
         </div>
       </HeroCard>
+
+      <PushToggle variant="card" publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />
 
       <QuickActions
         items={[
