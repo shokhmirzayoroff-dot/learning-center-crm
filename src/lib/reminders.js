@@ -6,10 +6,11 @@
 // group: "pay by the 5th" during the payment window, "overdue" after it. The same
 // notice is refreshed (shown as new again) once a day instead of piling up, and it
 // is removed when the month is marked paid. The previous month is reminded too while
-// it is unpaid. Web push can hook in here later.
+// it is unpaid. Each new or refreshed reminder is also sent as a push message.
 import { getDb } from "./db/index.js";
 import { currentMonth, shiftMonth, today } from "./dates.js";
 import { dueDate } from "./due.js";
+import { pushNotice } from "./push.js";
 
 export const REMINDER_KIND = "payment_reminder";
 // Reminders are not sent before this local hour (no notices at night).
@@ -27,8 +28,9 @@ const UNPAID_SQL = `
   WHERE (p.id IS NULL OR p.status = 'debt') AND gs.joined_at <= ? AND g.monthly_fee > 0`;
 
 // Creates or refreshes today's reminders. Safe to call many times a day:
-// a notice already refreshed today is left alone. Returns how many were sent.
-export function sendPaymentReminders({ date = today(), hour = localHour() } = {}) {
+// a notice already refreshed today is left alone. Resolves to how many were sent
+// (after their push messages went out).
+export async function sendPaymentReminders({ date = today(), hour = localHour() } = {}) {
   if (hour < FIRST_HOUR) return 0;
   const db = getDb();
   const upsert = db.prepare(
@@ -38,18 +40,25 @@ export function sendPaymentReminders({ date = today(), hour = localHour() } = {}
        WHERE json_extract(notifications.data, '$.sent') IS NOT json_extract(excluded.data, '$.sent')`,
   );
   const month = date.slice(0, 7);
-  let sent = 0;
+  const toPush = [];
   db.transaction(() => {
     for (const m of [shiftMonth(month, -1), month]) {
       const due = dueDate(m);
       const overdue = date > due;
       for (const r of db.prepare(UNPAID_SQL).all(m, `${m}-31`)) {
-        const data = JSON.stringify({ month: m, group: r.group_name, amount: r.amount, due, overdue, sent: date });
-        sent += upsert.run(r.student_id, REMINDER_KIND, `${r.group_id}:${m}`, data).changes;
+        const data = { month: m, group: r.group_name, amount: r.amount, due, overdue, sent: date };
+        const ref = `${r.group_id}:${m}`;
+        if (upsert.run(r.student_id, REMINDER_KIND, ref, JSON.stringify(data)).changes) {
+          toPush.push([r.student_id, { kind: REMINDER_KIND, ref, data }]);
+        }
       }
     }
   })();
-  return sent;
+  // A few at a time, so a big center doesn't open hundreds of connections at once.
+  for (let i = 0; i < toPush.length; i += 10) {
+    await Promise.all(toPush.slice(i, i + 10).map(([userId, notice]) => pushNotice(userId, notice)));
+  }
+  return toPush.length;
 }
 
 // The month is paid: its reminder is no longer needed.
@@ -69,12 +78,17 @@ function localHour() {
 // Runs sendPaymentReminders now and then every hour while the server is up.
 export function startReminderTimer() {
   if (globalThis.__crmReminderTimer) return;
-  const run = () => {
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
     try {
-      const sent = sendPaymentReminders();
+      const sent = await sendPaymentReminders();
       if (sent) console.log(`[reminders] ${currentMonth()}: ${sent} payment reminders sent.`);
     } catch (error) {
       console.error("[reminders]", error);
+    } finally {
+      running = false;
     }
   };
   run();

@@ -9,6 +9,9 @@ import Icon from "@/components/icons";
 import StatCard from "@/components/stat-card";
 import SetupSteps from "@/components/setup-steps";
 import IncomeChart from "@/components/income-chart";
+import PushToggle from "@/components/push-toggle";
+import { vapidKeys } from "@/lib/push";
+import { pushLabels } from "@/lib/push-labels";
 import { ActivityFeed, HeroButton, HeroCard, QuickActions, SectionTitle, groupByDay } from "@/components/home";
 
 // Home screen for admins and the super admin: month money card with month switcher,
@@ -55,6 +58,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   return (
     <div className="space-y-7">
       <SetupSteps steps={setupSteps()} t={t} />
+      {isSuper && <PushToggle variant="card" publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />}
 
       <HeroCard>
         <div className="flex items-center justify-between gap-3">

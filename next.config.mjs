@@ -6,6 +6,8 @@ const nextConfig = {
     // Profile photos are sent through Server Actions (photo limit is 2 MB).
     serverActions: { bodySizeLimit: "3mb" },
   },
+  // web-push is loaded by Node itself, not bundled (it is a CommonJS package).
+  serverExternalPackages: ["web-push"],
   // The service worker must never be served from a stale cache.
   async headers() {
     return [

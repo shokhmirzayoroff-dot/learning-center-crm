@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and shows an offline page.
 // Pages are private (they need login), so only static files are cached.
-const CACHE = "crm-v1";
+const CACHE = "crm-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -44,19 +44,31 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-// Ready for web push (not sent by the server yet): show the notice and open its page on click.
+// Push message from the server (src/lib/push.js): show it on the screen.
+// The same tag replaces an older message about the same thing instead of stacking.
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : {};
   event.waitUntil(
-    self.registration.showNotification(data.title || "Learning Center CRM", {
+    self.registration.showNotification(data.title || "LC", {
       body: data.body,
       icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: data.tag,
+      renotify: Boolean(data.tag),
       data: { url: data.url || "/notifications" },
     }),
   );
 });
 
+// Tap on the message: open its page in the app (reuse an open window if there is one).
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(event.notification.data.url));
+  const url = new URL(event.notification.data?.url || "/notifications", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) return open.focus().then(() => open.navigate(url));
+      return self.clients.openWindow(url);
+    }),
+  );
 });

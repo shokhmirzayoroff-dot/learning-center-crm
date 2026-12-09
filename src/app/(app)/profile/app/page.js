@@ -4,6 +4,10 @@ import InstallApp from "@/components/install-app";
 import LogoMark from "@/components/logo-mark";
 import { SubPageHeader } from "@/components/menu";
 import { Card } from "@/components/ui";
+import PushToggle from "@/components/push-toggle";
+import { NOTIFIED_ROLES } from "@/lib/notifications";
+import { vapidKeys } from "@/lib/push";
+import { pushLabels } from "@/lib/push-labels";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -11,7 +15,7 @@ export async function generateMetadata() {
 }
 
 export default async function InstallPage() {
-  await requireUser();
+  const user = await requireUser();
   const t = await getT();
 
   return (
@@ -33,6 +37,13 @@ export default async function InstallPage() {
           </div>
         </div>
       </Card>
+      {NOTIFIED_ROLES.includes(user.role) && (
+        <div className="mt-4">
+          <Card tone="secondary" title={t("push.title")}>
+            <PushToggle publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
