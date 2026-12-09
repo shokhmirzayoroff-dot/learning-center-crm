@@ -7,6 +7,13 @@ const uz = {
     student: "O'quvchi",
   },
   login: {
+    welcome: "Xush kelibsiz!",
+    tagline: "Guruhlar, davomat, baholar va to'lovlar bir joyda.",
+    showPassword: "Parolni ko'rsatish",
+    hidePassword: "Parolni yashirish",
+    usernamePlaceholder: "Loginingiz",
+    passwordPlaceholder: "Parolingiz",
+    forgot: "Parolni unutdingizmi? Administratorga murojaat qiling.",
     title: "Kirish",
     subtitle: "Administrator bergan login va parol bilan kiring.",
     username: "Login",

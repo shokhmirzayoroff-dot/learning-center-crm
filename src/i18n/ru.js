@@ -7,6 +7,13 @@ const ru = {
     student: "Ученик",
   },
   login: {
+    welcome: "Добро пожаловать!",
+    tagline: "Группы, посещаемость, оценки и оплаты в одном месте.",
+    showPassword: "Показать пароль",
+    hidePassword: "Скрыть пароль",
+    usernamePlaceholder: "Ваш логин",
+    passwordPlaceholder: "Ваш пароль",
+    forgot: "Забыли пароль? Обратитесь к администратору.",
     title: "Вход",
     subtitle: "Войдите с логином и паролем, которые выдал администратор.",
     username: "Логин",

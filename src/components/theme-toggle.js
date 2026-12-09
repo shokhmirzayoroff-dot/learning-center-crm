@@ -3,7 +3,8 @@ import { getTheme } from "@/lib/theme";
 import { setTheme } from "@/lib/theme-actions";
 
 // One button: shows a moon in light mode and a sun in dark mode. No client JS.
-export default async function ThemeToggle() {
+// `glass`: white see-through look for coloured backgrounds (login screen).
+export default async function ThemeToggle({ glass = false }) {
   const t = await getT();
   const next = (await getTheme()) === "dark" ? "light" : "dark";
   const label = next === "dark" ? t("nav.darkMode") : t("nav.lightMode");
@@ -16,7 +17,11 @@ export default async function ThemeToggle() {
         value={next}
         title={label}
         aria-label={label}
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-line-strong text-muted hover:bg-soft hover:text-fg"
+        className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
+          glass
+            ? "border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20"
+            : "border-line-strong text-muted hover:bg-soft hover:text-fg"
+        }`}
       >
         {next === "dark" ? (
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

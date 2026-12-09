@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LC</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    padding:24px;box-sizing:border-box;text-align:center;color:#fff;
+    font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,#4f46e5,#3730a3 55%,#0d9488)}
+  .mark{width:88px;height:88px;border-radius:28px;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:34px;letter-spacing:-1px;background:rgba(255,255,255,.14);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+  p{margin:0;max-width:300px;opacity:.9}
+  button{margin-top:8px;border:0;border-radius:14px;padding:12px 28px;font:600 16px system-ui,sans-serif;
+    color:#3730a3;background:#fff}
+</style>
+</head>
+<body>
+  <!-- Shown by the phone app only when the server can't be reached. -->
+  <div class="mark">LC</div>
+  <p>Internet aloqasi yo'q. / No connection. / Нет соединения.</p>
+  <button onclick="history.length > 1 ? history.back() : location.reload()">↻</button>
+</body>
+</html>
