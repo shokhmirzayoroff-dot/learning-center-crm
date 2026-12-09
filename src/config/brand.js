@@ -11,4 +11,6 @@ export const BRAND = {
   appId: "uz.lc.crm",
   // Native splash / status bar colour before the page loads (primary indigo).
   splashColor: "#4f46e5",
+  // Shown at the bottom of the settings screen.
+  version: "0.2.0",
 };

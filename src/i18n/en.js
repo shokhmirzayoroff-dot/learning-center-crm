@@ -231,6 +231,22 @@ const en = {
       status: "Choose present, absent or late for every student.",
     },
   },
+  settings: {
+    profileSection: "Profile",
+    settingsSection: "Settings",
+    personalHint: "Phone, birthday, address",
+    photoHint: "Upload or remove your photo",
+    security: "Security",
+    securityHint: "Change your password",
+    language: "Language",
+    theme: "Appearance",
+    themes: { light: "Light", dark: "Dark" },
+    app: "Install the app",
+    appHint: "On your phone or computer",
+    version: "Version {version}",
+    close: "Close",
+    back: "Back",
+  },
   profile: {
     install: {
       title: "Install the app",
@@ -319,6 +335,10 @@ const en = {
     debtors: "Debtors ({count})",
   },
   notifications: {
+    filters: { all: "All", unread: "Unread", payments: "Payments", reports: "Reports" },
+    newBadge: "New",
+    emptyFilter: "No notifications here.",
+    markAllShort: "Read all",
     title: "Notifications",
     empty: "No notifications yet.",
     markAllRead: "Mark all as read",

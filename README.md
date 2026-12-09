@@ -246,6 +246,20 @@ On phones the header becomes a compact top bar (avatar + name → profile,
 bell, theme) and a floating bottom tab bar (`src/components/bottom-nav.js`);
 language and log out are on the Profile page. Wide screens keep the header menu.
 
+## Profile, settings and notifications
+
+- **Profile** (`/profile`) is a settings menu for every role: a card with
+  name, role, username, phone and join date, then rows (`src/components/menu.js`):
+  personal information (`/profile/personal`), photo (`/profile/photo`),
+  security / password (`/profile/security`), language and appearance (choice
+  panels, `src/components/sheet-row.js`, native `<dialog>`: slides up on
+  phones, centred box on computers), install the app (`/profile/app`), log out.
+  The version shown at the bottom is `version` in `src/config/brand.js`.
+- **Notifications** (`/notifications`): tabs with counts (all, unread,
+  payments, reports; `?f=`), notices grouped by day in the app time zone,
+  unread ones marked with a colour bar and a "New" label, "read all" button,
+  pulsing placeholders while loading (`loading.js`).
+
 ## Start screen and login
 
 - **Splash** (`src/components/splash.js`, animations in `globals.css`): the

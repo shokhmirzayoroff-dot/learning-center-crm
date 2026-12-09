@@ -45,3 +45,16 @@ export function yesterday() {
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
+
+// SQLite UTC time ('YYYY-MM-DD HH:MM:SS') -> 'YYYY-MM-DD HH:MM' in the app time zone.
+export function localDateTime(utc) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    })
+      .formatToParts(new Date(`${utc.replace(" ", "T")}Z`))
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+}
