@@ -12,7 +12,9 @@ import {
   requireTeacherGroup,
   saveAttendance,
   saveGrade,
+  saveLesson,
 } from "@/lib/teacher";
+import { readHomeworkFile, removeHomeworkFile, storeHomeworkFile } from "@/lib/homework-files";
 import { isValidDate, today, yesterday } from "@/lib/dates";
 import { notify } from "@/lib/notifications";
 import { readGradeForm, readHomeworkForm } from "@/lib/validation";
@@ -56,8 +58,11 @@ export async function saveGroupAttendance(formData) {
     status: String(formData.get(`status_${s.id}`) ?? ""),
   }));
   if (marks.some((m) => !STATUSES.includes(m.status))) return { error: t("teacher.errors.status") };
+  const topic = String(formData.get("topic") ?? "").trim().slice(0, 200) || null;
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 2000) || null;
 
   saveAttendance(group.id, date, marks);
+  saveLesson(group.id, date, topic, notes);
   notifyAbsences(group, date, marks);
   revalidatePath(`${base(group)}/attendance`);
   return { message: t("teacher.attendance.saved", { date }) };
@@ -83,12 +88,23 @@ export async function createHomework(formData) {
   const { group } = await load(formData);
   const { values, errorKey } = readHomeworkForm(formData);
   if (errorKey) return { error: t(errorKey) };
+  const upload = await readHomeworkFile(formData.get("file"));
+  if (upload.errorKey) return { error: t(upload.errorKey) };
 
-  getDb()
-    .prepare("INSERT INTO homeworks (group_id, title, description, due_date) VALUES (?, ?, ?, ?)")
-    .run(group.id, values.title, values.description, values.due_date);
+  const stored = upload.buf ? storeHomeworkFile(group.id, upload) : null;
+  const id = getDb()
+    .prepare("INSERT INTO homeworks (group_id, title, description, due_date, file_path, file_name) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(group.id, values.title, values.description, values.due_date, stored, stored && upload.name).lastInsertRowid;
+  notifyNewHomework(group, id, values);
   revalidatePath(base(group), "layout");
   return { message: t("teacher.homeworks.created") };
+}
+
+// Every student of the group gets a notice (and a push message) about new homework.
+function notifyNewHomework(group, homeworkId, values) {
+  const students = getDb().prepare("SELECT student_id FROM group_students WHERE group_id = ?").pluck().all(group.id);
+  const data = { group: group.name, text: values.title, due: values.due_date };
+  for (const studentId of students) notify(studentId, "homework_new", String(homeworkId), { data });
 }
 
 export async function updateHomework(formData) {
@@ -99,20 +115,34 @@ export async function updateHomework(formData) {
 
   const { values, errorKey } = readHomeworkForm(formData);
   if (errorKey) return { error: t(errorKey) };
+  const upload = await readHomeworkFile(formData.get("file"));
+  if (upload.errorKey) return { error: t(upload.errorKey) };
 
+  // A new file replaces the old one; the checkbox removes it.
+  let filePath = homework.file_path;
+  let fileName = homework.file_name;
+  if (upload.buf || formData.get("remove_file")) {
+    removeHomeworkFile(homework.file_path);
+    filePath = upload.buf ? storeHomeworkFile(group.id, upload) : null;
+    fileName = upload.buf ? upload.name : null;
+  }
   getDb()
-    .prepare("UPDATE homeworks SET title = ?, description = ?, due_date = ? WHERE id = ?")
-    .run(values.title, values.description, values.due_date, homework.id);
+    .prepare("UPDATE homeworks SET title = ?, description = ?, due_date = ?, file_path = ?, file_name = ? WHERE id = ?")
+    .run(values.title, values.description, values.due_date, filePath, fileName, homework.id);
   revalidatePath(base(group), "layout");
   return { message: t("common.saved") };
 }
 
 export async function deleteHomework(formData) {
   const { group } = await load(formData);
-  // grades.homework_id is ON DELETE SET NULL, so grades stay.
-  getDb()
-    .prepare("DELETE FROM homeworks WHERE id = ? AND group_id = ?")
-    .run(toId(formData.get("homework_id")), group.id);
+  const homework = getHomework(group.id, toId(formData.get("homework_id")));
+  if (homework) {
+    const db = getDb();
+    // grades.homework_id is ON DELETE SET NULL, so grades stay.
+    db.prepare("DELETE FROM homeworks WHERE id = ?").run(homework.id);
+    db.prepare("DELETE FROM notifications WHERE kind = 'homework_new' AND ref = ?").run(String(homework.id));
+    removeHomeworkFile(homework.file_path);
+  }
   revalidatePath(base(group), "layout");
   redirect(`${base(group)}/homeworks`);
 }

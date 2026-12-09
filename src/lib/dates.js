@@ -58,3 +58,8 @@ export function localDateTime(utc) {
   );
   return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
 }
+
+// Whole days from today() to a 'YYYY-MM-DD' date: 0 = today, negative = already past.
+export function daysUntil(date) {
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today()}T00:00:00Z`)) / 86400000);
+}

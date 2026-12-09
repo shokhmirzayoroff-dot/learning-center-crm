@@ -37,8 +37,9 @@ export function studentAttendance(studentId, limit = 15) {
   const db = getDb();
   const recent = db
     .prepare(
-      `SELECT a.lesson_date, a.status, g.name AS group_name
+      `SELECT a.lesson_date, a.status, g.name AS group_name, l.topic, l.notes
        FROM attendance a JOIN groups g ON g.id = a.group_id
+       LEFT JOIN lessons l ON l.group_id = a.group_id AND l.lesson_date = a.lesson_date
        WHERE a.student_id = ? ORDER BY a.lesson_date DESC LIMIT ?`,
     )
     .all(studentId, limit);
@@ -55,7 +56,7 @@ export function studentAttendance(studentId, limit = 15) {
 export function studentHomeworks(studentId, limit = -1) {
   return getDb()
     .prepare(
-      `SELECT h.id, h.title, h.description, h.due_date, g.name AS group_name,
+      `SELECT h.id, h.title, h.description, h.due_date, h.file_name, g.name AS group_name,
               (SELECT score FROM grades gr WHERE gr.homework_id = h.id AND gr.student_id = ?
                ORDER BY gr.graded_at DESC LIMIT 1) AS score
        FROM homeworks h

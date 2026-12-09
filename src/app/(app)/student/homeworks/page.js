@@ -4,6 +4,7 @@ import { studentHomeworks } from "@/lib/student";
 import { paginate } from "@/lib/paging";
 import { Badge, Empty, StudentSubPage } from "@/components/student-ui";
 import Pager, { pagerLabels } from "@/components/pager";
+import DueBadge from "@/components/due-badge";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -33,8 +34,18 @@ export default async function StudentHomeworksPage({ searchParams }) {
                 )}
               </div>
               {h.description && <p className="mt-1 whitespace-pre-line text-sm text-muted">{h.description}</p>}
-              <div className="mt-2 text-xs text-muted">
-                {h.group_name} · {h.due_date ? t("teacher.homeworks.due", { date: h.due_date }) : t("teacher.homeworks.noDue")}
+              {h.file_name && (
+                <a
+                  href={`/homework-file/${h.id}`}
+                  target="_blank"
+                  className="mt-2 inline-flex max-w-full items-center gap-1 truncate rounded-lg bg-surface px-2.5 py-1 text-sm font-medium text-primary ring-1 ring-line hover:ring-primary/40"
+                >
+                  📎 <span className="truncate">{h.file_name}</span>
+                </a>
+              )}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                <span>{h.group_name}</span>
+                <DueBadge t={t} due={h.due_date} done={h.score != null} />
               </div>
             </li>
           ))}

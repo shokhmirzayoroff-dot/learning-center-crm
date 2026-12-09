@@ -7,6 +7,7 @@ export function noticeLink(notice) {
   if (notice.kind === "payment_claim") return "/admin/payments/claims";
   if (notice.kind === "claim_rejected") return "/student/payments#pay";
   if (notice.kind === "absent") return "/student/attendance";
+  if (notice.kind === "homework_new") return "/student/homeworks";
   if (notice.kind === "monthly_report") return `/super-admin/reports?month=${notice.ref}`;
   if (["payment_received", "payment_partial", "payment_reminder"].includes(notice.kind)) return "/student/payments";
   return "/notifications";

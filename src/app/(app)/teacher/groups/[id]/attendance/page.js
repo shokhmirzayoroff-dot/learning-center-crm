@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { getT } from "@/i18n";
-import { attendanceSheet, recentAttendanceDates, requireTeacherGroup } from "@/lib/teacher";
+import { attendanceSheet, getLesson, recentAttendanceDates, requireTeacherGroup } from "@/lib/teacher";
 import { isValidDate, today } from "@/lib/dates";
 import ActionForm from "@/components/action-form";
-import { Card, inputClass } from "@/components/ui";
+import { Card, Field, inputClass } from "@/components/ui";
 import Avatar from "@/components/avatar";
 import { saveGroupAttendance } from "../actions";
 
@@ -26,6 +26,7 @@ export default async function AttendancePage({ params, searchParams }) {
   const date = isValidDate(requested) ? requested : today();
   const sheet = attendanceSheet(group.id, date);
   const recent = recentAttendanceDates(group.id);
+  const lesson = getLesson(group.id, date);
   const base = `/teacher/groups/${group.id}/attendance`;
 
   return (
@@ -52,6 +53,14 @@ export default async function AttendancePage({ params, searchParams }) {
             <ActionForm key={date} action={saveGroupAttendance} submitLabel={t("teacher.attendance.save")} pendingLabel={t("common.saving")}>
               <input type="hidden" name="group_id" value={group.id} />
               <input type="hidden" name="date" value={date} />
+              <div className="mb-3 grid gap-3 rounded-xl bg-secondary-soft/50 p-3 sm:grid-cols-2">
+                <Field label={`${t("teacher.lesson.topic")} (${t("common.optional")})`} htmlFor="topic">
+                  <input id="topic" name="topic" defaultValue={lesson?.topic ?? ""} maxLength={200} placeholder={t("teacher.lesson.topicHint")} className={inputClass} />
+                </Field>
+                <Field label={`${t("teacher.lesson.notes")} (${t("common.optional")})`} htmlFor="notes">
+                  <textarea id="notes" name="notes" rows={1} defaultValue={lesson?.notes ?? ""} maxLength={2000} className={inputClass} />
+                </Field>
+              </div>
               <ul className="divide-y divide-line">
                 {sheet.map((s) => (
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -97,8 +106,11 @@ export default async function AttendancePage({ params, searchParams }) {
                   href={`${base}?date=${r.lesson_date}`}
                   className={`flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-surface ${r.lesson_date === date ? "bg-surface font-medium text-secondary shadow-sm" : ""}`}
                 >
-                  <span>{r.lesson_date}</span>
-                  <span className="flex gap-1 text-xs font-medium">
+                  <span className="min-w-0">
+                    <span className="block">{r.lesson_date}</span>
+                    {r.topic && <span className="block truncate text-xs text-muted">{r.topic}</span>}
+                  </span>
+                  <span className="flex shrink-0 gap-1 text-xs font-medium">
                     <span className="text-success">{r.present}</span>/
                     <span className="text-accent">{r.late}</span>/
                     <span className="text-danger">{r.absent}</span>

@@ -3,8 +3,8 @@ const nextConfig = {
   // Cache Components is off on purpose: every page reads the login cookie,
   // so plain dynamic rendering is simpler and enough for this app.
   experimental: {
-    // Profile photos are sent through Server Actions (photo limit is 2 MB).
-    serverActions: { bodySizeLimit: "3mb" },
+    // Photos (2 MB) and homework files (5 MB) are sent through Server Actions.
+    serverActions: { bodySizeLimit: "6mb" },
   },
   // web-push is loaded by Node itself, not bundled (it is a CommonJS package).
   serverExternalPackages: ["web-push"],

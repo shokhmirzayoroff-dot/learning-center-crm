@@ -34,8 +34,12 @@ export default async function StudentAttendancePage({ searchParams }) {
         <ListCard tone="accent">
           {paging.items.map((a, i) => (
             <li key={i} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-              <span className="min-w-0 truncate">
-                <span className="font-medium">{a.lesson_date}</span> <span className="text-muted">· {a.group_name}</span>
+              <span className="min-w-0">
+                <span className="block truncate">
+                  <span className="font-medium">{a.lesson_date}</span> <span className="text-muted">· {a.group_name}</span>
+                </span>
+                {a.topic && <span className="block text-xs text-fg">{t("teacher.lesson.topicLabel", { topic: a.topic })}</span>}
+                {a.notes && <span className="block whitespace-pre-line text-xs text-muted">{a.notes}</span>}
               </span>
               <Badge kind={a.status}>{t(`teacher.attendance.${a.status}`)}</Badge>
             </li>

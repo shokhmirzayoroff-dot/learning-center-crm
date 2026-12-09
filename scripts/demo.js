@@ -120,6 +120,7 @@ const insertAttendance = db.prepare(
 const insertHomework = db.prepare(
   "INSERT INTO homeworks (group_id, title, description, due_date, created_at) VALUES (?, ?, ?, ?, ?)",
 );
+const insertLesson = db.prepare("INSERT INTO lessons (group_id, lesson_date, topic) VALUES (?, ?, ?)");
 const insertGrade = db.prepare(
   "INSERT INTO grades (group_id, student_id, homework_id, score, comment, graded_at) VALUES (?, ?, ?, ?, ?, ?)",
 );
@@ -132,7 +133,7 @@ const stats = {};
 db.transaction(() => {
   if (force) {
     // Children first: payments block deleting users and groups.
-    for (const table of ["refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
+    for (const table of ["refunds", "payment_claims", "leads", "announcements", "notifications", "payments", "grades", "homeworks", "lessons", "attendance", "enrollment_events",
       "group_students", "group_schedules", "groups"]) {
       db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -251,6 +252,9 @@ db.transaction(() => {
         const roll = rand();
         insertAttendance.run(group.id, id, d, roll < 0.84 ? "present" : roll < 0.92 ? "late" : "absent");
       }
+      // The lesson's topic: the week's subject (most lessons have one).
+      const topicWeek = weekday(d) === group.days[0] ? week : Math.max(week - 1, 0);
+      if (chance(0.85)) insertLesson.run(group.id, d, group.homeworks[topicWeek % group.homeworks.length]);
       // First lesson of each week: new homework, graded by the next lesson.
       if (weekday(d) === group.days[0]) {
         const title = group.homeworks[week % group.homeworks.length];

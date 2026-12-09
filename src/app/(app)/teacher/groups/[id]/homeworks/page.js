@@ -4,6 +4,7 @@ import { listHomeworks, requireTeacherGroup } from "@/lib/teacher";
 import ActionForm from "@/components/action-form";
 import { Card } from "@/components/ui";
 import HomeworkFields from "./homework-fields";
+import DueBadge from "@/components/due-badge";
 import { createHomework } from "../actions";
 
 export async function generateMetadata() {
@@ -37,10 +38,11 @@ export default async function HomeworksPage({ params }) {
                   className="block rounded-lg border-l-4 border-secondary bg-secondary-soft/50 px-3 py-2 hover:ring-1 hover:ring-secondary/40"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-medium">{h.title}</span>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${h.due_date ? "bg-accent-soft text-accent" : "text-muted"}`}>
-                      {h.due_date ? t("teacher.homeworks.due", { date: h.due_date }) : t("teacher.homeworks.noDue")}
+                    <span className="font-medium">
+                      {h.title}
+                      {h.file_name && <span className="ml-1.5 text-xs" title={h.file_name}>📎</span>}
                     </span>
+                    <DueBadge t={t} due={h.due_date} />
                   </div>
                   {h.description && <p className="mt-1 line-clamp-2 whitespace-pre-line text-sm text-muted">{h.description}</p>}
                 </Link>

@@ -22,6 +22,7 @@ const KINDS = {
   claim_rejected: { icon: "alert", box: "bg-danger-soft text-danger", filter: "payments" },
   announcement: { icon: "megaphone", box: "bg-primary-soft text-primary", filter: "news" },
   absent: { icon: "calendar", box: "bg-danger-soft text-danger", filter: "lessons" },
+  homework_new: { icon: "book", box: "bg-secondary-soft text-secondary", filter: "lessons" },
 };
 const FILTERS = ["all", "unread", "news", "lessons", "payments", "reports"];
 

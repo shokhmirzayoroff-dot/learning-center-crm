@@ -10,6 +10,7 @@ import PushToggle from "@/components/push-toggle";
 import { vapidKeys } from "@/lib/push";
 import { pushLabels } from "@/lib/push-labels";
 import { dueDate, isBeforeDue } from "@/lib/payments";
+import DueBadge from "@/components/due-badge";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -183,8 +184,12 @@ export default async function StudentPage() {
                 </div>
                 <h3 className="mt-3 font-semibold">{h.title}</h3>
                 {h.description && <p className="mt-1 line-clamp-2 text-sm text-muted">{h.description}</p>}
-                <div className="mt-auto pt-3 text-xs text-muted">
-                  {h.group_name} · {h.due_date ? t("teacher.homeworks.due", { date: h.due_date }) : t("teacher.homeworks.noDue")}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-muted">
+                  <span>
+                    {h.group_name}
+                    {h.file_name && " · 📎"}
+                  </span>
+                  <DueBadge t={t} due={h.due_date} done={h.score != null} />
                 </div>
               </article>
             ))}

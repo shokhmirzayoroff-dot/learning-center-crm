@@ -329,6 +329,18 @@ the app is closed; tapping it opens the right page.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
 
+## Lesson topics, homework files and deadlines
+
+- **Lesson topic:** on the attendance page the teacher can write the lesson's topic and a short note.
+  They are saved with the attendance (table `lessons`) and shown in "Recent lessons" and on the
+  student's attendance page.
+- **Homework file:** a homework can have one file (PDF, picture, Word, Excel or PowerPoint, up to 5 MB).
+  Files are stored in `UPLOADS_DIR/homeworks` and served by `/homework-file/[id]` only to staff,
+  the group's teacher and the group's students. The edit page can replace or remove the file.
+- **New homework notice:** every student of the group gets a notice (and a phone push message).
+- **Deadlines:** homework shows "n days left" (3 days or less), "due today" or "overdue".
+  A graded homework shows only its date.
+
 ## Group details, transfers and timetable
 
 - Group form: **room**, **max students** (capacity), **course start / end**

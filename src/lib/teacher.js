@@ -73,14 +73,34 @@ export function saveAttendance(groupId, date, marks) {
 export function recentAttendanceDates(groupId, limit = 10) {
   return getDb()
     .prepare(
-      `SELECT lesson_date,
-              SUM(status = 'present') AS present,
-              SUM(status = 'late') AS late,
-              SUM(status = 'absent') AS absent
-       FROM attendance WHERE group_id = ?
-       GROUP BY lesson_date ORDER BY lesson_date DESC LIMIT ?`,
+      `SELECT a.lesson_date,
+              SUM(a.status = 'present') AS present,
+              SUM(a.status = 'late') AS late,
+              SUM(a.status = 'absent') AS absent,
+              (SELECT topic FROM lessons l WHERE l.group_id = a.group_id AND l.lesson_date = a.lesson_date) AS topic
+       FROM attendance a WHERE a.group_id = ?
+       GROUP BY a.lesson_date ORDER BY a.lesson_date DESC LIMIT ?`,
     )
     .all(groupId, limit);
+}
+
+// ---- Lesson topics ----
+
+export function getLesson(groupId, date) {
+  return getDb().prepare("SELECT topic, notes FROM lessons WHERE group_id = ? AND lesson_date = ?").get(groupId, date);
+}
+
+// Saves the topic and notes of a lesson; both empty removes the row.
+export function saveLesson(groupId, date, topic, notes) {
+  const db = getDb();
+  if (!topic && !notes) {
+    db.prepare("DELETE FROM lessons WHERE group_id = ? AND lesson_date = ?").run(groupId, date);
+    return;
+  }
+  db.prepare(
+    `INSERT INTO lessons (group_id, lesson_date, topic, notes) VALUES (?, ?, ?, ?)
+     ON CONFLICT (group_id, lesson_date) DO UPDATE SET topic = excluded.topic, notes = excluded.notes, updated_at = datetime('now')`,
+  ).run(groupId, date, topic, notes);
 }
 
 // ---- Homeworks ----
@@ -88,7 +108,7 @@ export function recentAttendanceDates(groupId, limit = 10) {
 export function listHomeworks(groupId) {
   return getDb()
     .prepare(
-      `SELECT id, title, description, due_date, created_at
+      `SELECT id, title, description, due_date, created_at, file_name
        FROM homeworks WHERE group_id = ?
        ORDER BY COALESCE(due_date, created_at) DESC, id DESC`,
     )
@@ -97,7 +117,7 @@ export function listHomeworks(groupId) {
 
 export function getHomework(groupId, homeworkId) {
   return getDb()
-    .prepare("SELECT id, title, description, due_date FROM homeworks WHERE id = ? AND group_id = ?")
+    .prepare("SELECT id, title, description, due_date, file_path, file_name FROM homeworks WHERE id = ? AND group_id = ?")
     .get(homeworkId, groupId);
 }
 

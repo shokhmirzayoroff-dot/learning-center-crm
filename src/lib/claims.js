@@ -45,7 +45,7 @@ export function createClaim({ studentId, groupId, month, amount, method, note, r
   if (receipt?.buf) {
     fs.mkdirSync(RECEIPTS_DIR, { recursive: true });
     fileName = `${studentId}-${crypto.randomBytes(8).toString("hex")}.${receipt.ext}`;
-    fs.writeFileSync(path.join(RECEIPTS_DIR, fileName), receipt.buf);
+    fs.writeFileSync(path.join(/*turbopackIgnore: true*/ RECEIPTS_DIR, fileName), receipt.buf);
   }
   const db = getDb();
   const id = db
