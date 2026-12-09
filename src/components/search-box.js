@@ -6,7 +6,7 @@ import Icon from "./icons";
 
 // Search field that updates the results while you type (after a short pause).
 // It is a normal GET form too, so Enter works and the URL can be shared.
-export default function SearchBox({ initial, placeholder, clearLabel, submitLabel }) {
+export default function SearchBox({ initial, placeholder, clearLabel, submitLabel, autoFocus = true }) {
   const router = useRouter();
   const pathname = usePathname();
   const [value, setValue] = useState(initial);
@@ -34,7 +34,7 @@ export default function SearchBox({ initial, placeholder, clearLabel, submitLabe
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={submitLabel}
-        autoFocus
+        autoFocus={autoFocus}
         autoComplete="off"
         className="h-13 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted/70 [&::-webkit-search-cancel-button]:hidden"
       />

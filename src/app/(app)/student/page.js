@@ -141,7 +141,7 @@ export default async function StudentPage() {
       <PushToggle variant="card" publicKey={vapidKeys().publicKey} labels={pushLabels(t)} />
 
       <QuickActions
-        cols="sm:grid-cols-7"
+        cols="sm:grid-cols-4 lg:grid-cols-8"
         items={[
           { href: "/student/schedule", label: t("home.quick.schedule"), icon: "calendar", tone: "secondary" },
           { href: "/student/attendance", label: t("home.quick.attendance"), icon: "checkCircle", tone: "success" },
@@ -150,6 +150,7 @@ export default async function StudentPage() {
           { href: "/student/payments", label: t("home.quick.payments"), icon: "wallet", tone: "danger" },
           { href: "/student/rating", label: t("rating.title"), icon: "trophy", tone: "secondary" },
           { href: "/student/rewards", label: t("rewards.short"), icon: "gift", tone: "accent" },
+          { href: "/notes", label: t("notes.title"), icon: "compose", tone: "primary" },
         ]}
       />
 

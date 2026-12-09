@@ -114,6 +114,7 @@ export default async function AppLayout({ children }) {
                     : { href: "/admin/insights", label: t("nav.reports") },
                 ]
               : []),
+            { href: "/notes", label: t("notes.title") },
             { href: "/profile", label: t("nav.profile") },
           ]}
         />
