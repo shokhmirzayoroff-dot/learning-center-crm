@@ -8,13 +8,12 @@ import Avatar from "@/components/avatar";
 import BottomNav from "@/components/bottom-nav";
 import Brand from "@/components/brand";
 import Icon from "@/components/icons";
-import LanguageSwitcher from "@/components/language-switcher";
 import NavLinks from "@/components/nav-links";
-import ThemeToggle from "@/components/theme-toggle";
 import { logout } from "../login/actions";
 
 // Shared frame for all signed-in pages.
 // Wide screens: header with menu. Phones: compact top bar + floating bottom tab bar.
+// Language and light/dark are chosen on the login page and in Profile → Settings only.
 // Each page still checks its own allowed roles with requireUser([...]).
 export default async function AppLayout({ children }) {
   const user = await requireUser();
@@ -80,8 +79,6 @@ export default async function AppLayout({ children }) {
               </span>
             </Link>
             {bell}
-            <LanguageSwitcher />
-            <ThemeToggle />
             <form action={logout}>
               <button type="submit" className="rounded-lg border border-line-strong px-3 py-1.5 hover:bg-soft">
                 {t("nav.logout")}
@@ -105,7 +102,7 @@ export default async function AppLayout({ children }) {
         />
       </header>
 
-      {/* Phones: who is signed in (opens the profile) + bell + theme */}
+      {/* Phones: who is signed in (opens the profile) + bell */}
       <header className="sticky top-0 z-30 bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <Link href="/profile" className="flex min-w-0 items-center gap-2.5">
@@ -118,7 +115,6 @@ export default async function AppLayout({ children }) {
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             {bell}
-            <ThemeToggle />
           </div>
         </div>
       </header>
