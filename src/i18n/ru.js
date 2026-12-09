@@ -231,6 +231,22 @@ const ru = {
       status: "Для каждого ученика выберите: был, не был или опоздал.",
     },
   },
+  settings: {
+    profileSection: "Профиль",
+    settingsSection: "Настройки",
+    personalHint: "Телефон, дата рождения, адрес",
+    photoHint: "Загрузить или удалить фото",
+    security: "Безопасность",
+    securityHint: "Сменить пароль",
+    language: "Язык",
+    theme: "Оформление",
+    themes: { light: "Светлая", dark: "Тёмная" },
+    app: "Установить приложение",
+    appHint: "На телефон или компьютер",
+    version: "Версия {version}",
+    close: "Закрыть",
+    back: "Назад",
+  },
   profile: {
     install: {
       title: "Установить приложение",
@@ -319,6 +335,10 @@ const ru = {
     debtors: "Должники ({count})",
   },
   notifications: {
+    filters: { all: "Все", unread: "Непрочитанные", payments: "Оплаты", reports: "Отчёты" },
+    newBadge: "Новое",
+    emptyFilter: "Здесь уведомлений нет.",
+    markAllShort: "Прочитать все",
     title: "Уведомления",
     empty: "Уведомлений пока нет.",
     markAllRead: "Отметить все как прочитанные",

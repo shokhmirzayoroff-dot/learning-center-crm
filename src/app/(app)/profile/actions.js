@@ -17,7 +17,7 @@ export async function updateMyProfile(formData) {
   const { values, errorKey } = readProfileDetails(formData, user.role);
   if (errorKey) return { error: t(errorKey) };
   saveProfileDetails(user.id, values);
-  revalidatePath("/profile");
+  revalidatePath("/profile", "layout");
   return { message: t("common.saved") };
 }
 

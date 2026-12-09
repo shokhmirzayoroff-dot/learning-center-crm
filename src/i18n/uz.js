@@ -231,6 +231,22 @@ const uz = {
       status: "Har bir o'quvchi uchun: keldi, kelmadi yoki kechikdi.",
     },
   },
+  settings: {
+    profileSection: "Profil",
+    settingsSection: "Sozlamalar",
+    personalHint: "Telefon, tug'ilgan sana, manzil",
+    photoHint: "Rasmni yuklash yoki o'chirish",
+    security: "Xavfsizlik",
+    securityHint: "Parolni o'zgartirish",
+    language: "Til",
+    theme: "Ko'rinish",
+    themes: { light: "Yorug'", dark: "Qorong'i" },
+    app: "Ilovani o'rnatish",
+    appHint: "Telefon yoki kompyuterga",
+    version: "Versiya {version}",
+    close: "Yopish",
+    back: "Orqaga",
+  },
   profile: {
     install: {
       title: "Ilovani o'rnatish",
@@ -319,6 +335,10 @@ const uz = {
     debtors: "Qarzdorlar ({count})",
   },
   notifications: {
+    filters: { all: "Hammasi", unread: "O'qilmagan", payments: "To'lovlar", reports: "Hisobotlar" },
+    newBadge: "Yangi",
+    emptyFilter: "Bu bo'limda bildirishnoma yo'q.",
+    markAllShort: "Hammasini o'qish",
     title: "Bildirishnomalar",
     empty: "Hozircha bildirishnoma yo'q.",
     markAllRead: "Hammasini o'qilgan deb belgilash",
