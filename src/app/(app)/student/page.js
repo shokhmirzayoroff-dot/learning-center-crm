@@ -41,8 +41,8 @@ export default async function StudentPage() {
   const attended = (attendance.totals.present ?? 0) + (attendance.totals.late ?? 0);
   const attendanceRate = lessons ? `${Math.round((attended / lessons) * 100)}%` : "—";
   const avgGrade = grades.length ? Math.round(grades.reduce((s, g) => s + g.score, 0) / grades.length) : "—";
-  const unpaid = groups.filter((g) => g.payment_status !== "paid");
-  const toPay = unpaid.reduce((s, g) => s + (g.paid_amount ?? g.monthly_fee), 0);
+  const unpaid = groups.filter((g) => g.owed > 0);
+  const toPay = unpaid.reduce((s, g) => s + g.owed, 0);
   const paidCount = groups.length - unpaid.length;
   const todayLessons = schedule.filter((s) => s.weekday === todayWeekday());
   const money = (amount) => t("home.money", { amount: formatMoney(amount) });
@@ -51,11 +51,11 @@ export default async function StudentPage() {
   const ATTENDANCE_LOOK = { present: ["checkCircle", "success"], late: ["clock", "accent"], absent: ["alert", "danger"] };
   const activity = [
     ...payments
-      .filter((p) => p.status === "paid" && p.paid_at)
+      .filter((p) => (p.status === "paid" || p.status === "partial") && p.paid_at)
       .map((p) => ({
         date: p.paid_at, icon: "wallet", tone: "success", title: t("home.paymentReceived"),
         subtitle: `${p.group_name} · ${p.month}`, value: `+${formatMoney(p.amount)}`, valueTone: "success",
-        meta: p.method ? t(`payments.methods.${p.method}`) : null,
+        meta: [p.status === "partial" && t("payments.partial"), p.method && t(`payments.methods.${p.method}`)].filter(Boolean).join(" · ") || null,
       })),
     ...grades.slice(0, 10).map((g) => ({
       date: g.graded_at, icon: "star", tone: "primary", title: g.homework ?? t("home.newGrade"),

@@ -10,24 +10,40 @@ export { PAYMENT_DUE_DAY, dueDate, isBeforeDue } from "@/lib/due";
 // One row per student per group for a month.
 // A student without a payment record that month is "pending" until the due date
 // and "debt" after it; the amount defaults to the group's monthly fee.
+// A "partial" record: amount = paid so far, the rest of the fee is still owed
+// (pending until the due date, debt after it).
+// Extra columns: paid_amount (money received), owed (still to pay),
+// is_debt (1 when the owed part is overdue or marked as debt).
 // Students who joined the group after that month are left out.
-// Parameters: (beforeDue 0|1, month, month).
+// Parameters: (beforeDue 0|1, month).
 const SHEET_SQL = `
-  SELECT u.id AS student_id, u.full_name, u.photo_path, u.phone,
-         g.id AS group_id, g.name AS group_name, g.monthly_fee,
-         p.id AS payment_id, p.paid_at, p.note, p.method,
-         COALESCE(p.amount, g.monthly_fee) AS amount,
-         COALESCE(p.status, CASE WHEN ? THEN 'pending' ELSE 'debt' END) AS status
-  FROM group_students gs
-  JOIN users u ON u.id = gs.student_id
-  JOIN groups g ON g.id = gs.group_id
-  LEFT JOIN payments p
-    ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
-  WHERE (u.is_active = 1 OR p.id IS NOT NULL)
-    AND (substr(gs.joined_at, 1, 7) <= ? OR p.id IS NOT NULL)`;
+  SELECT s.*,
+         CASE WHEN s.status IN ('paid', 'partial') THEN s.amount ELSE 0 END AS paid_amount,
+         CASE s.status WHEN 'paid' THEN 0
+                       WHEN 'partial' THEN MAX(s.monthly_fee - s.amount, 0)
+                       ELSE s.amount END AS owed,
+         (s.status = 'debt' OR (s.status = 'partial' AND NOT s.before_due)) AS is_debt
+  FROM (
+    SELECT u.id AS student_id, u.full_name, u.photo_path, u.phone,
+           g.id AS group_id, g.name AS group_name, g.monthly_fee,
+           p.id AS payment_id, p.paid_at, p.note, p.method, prm.before_due,
+           COALESCE(p.amount, g.monthly_fee) AS amount,
+           COALESCE(p.status, CASE WHEN prm.before_due THEN 'pending' ELSE 'debt' END) AS status
+    FROM (SELECT ? AS before_due, ? AS month) prm
+    CROSS JOIN group_students gs
+    JOIN users u ON u.id = gs.student_id
+    JOIN groups g ON g.id = gs.group_id
+    LEFT JOIN payments p
+      ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = prm.month
+    WHERE (u.is_active = 1 OR p.id IS NOT NULL)
+      AND (substr(gs.joined_at, 1, 7) <= prm.month OR p.id IS NOT NULL)
+  ) s`;
 
-const sheetArgs = (month) => [isBeforeDue(month) ? 1 : 0, month, month];
+export const SHEET_STATUSES = ["paid", "partial", "pending", "debt"];
 
+const sheetArgs = (month) => [isBeforeDue(month) ? 1 : 0, month];
+
+// status "debt" means everything overdue: debts and late partial payments.
 export function paymentSheet({ month, groupId, status, method }) {
   const where = [];
   const args = sheetArgs(month);
@@ -35,7 +51,9 @@ export function paymentSheet({ month, groupId, status, method }) {
     where.push("group_id = ?");
     args.push(groupId);
   }
-  if (status) {
+  if (status === "debt") {
+    where.push("is_debt AND owed > 0");
+  } else if (status) {
     where.push("status = ?");
     args.push(status);
   }
@@ -54,7 +72,7 @@ export function paymentSheet({ month, groupId, status, method }) {
 export function filteredSheet(params, groups) {
   const month = pickMonth(params.month);
   const groupId = groups.some((g) => g.id === toId(params.group)) ? toId(params.group) : null;
-  const status = ["paid", "pending", "debt"].includes(params.status) ? params.status : "";
+  const status = SHEET_STATUSES.includes(params.status) ? params.status : "";
   const method = PAYMENT_METHODS.includes(params.method) ? params.method : "";
   const q = String(params.q ?? "").trim();
   const needle = q.toLowerCase();
@@ -89,11 +107,12 @@ export function monthSummary(month) {
   const totals = db
     .prepare(
       `SELECT COUNT(*) AS rows,
-              COALESCE(SUM(CASE WHEN status = 'paid' THEN amount END), 0) AS collected,
-              COALESCE(SUM(CASE WHEN status = 'debt' THEN amount END), 0) AS debt_amount,
-              COUNT(CASE WHEN status = 'debt' THEN 1 END) AS debt_count,
-              COALESCE(SUM(CASE WHEN status = 'pending' THEN amount END), 0) AS pending_amount,
-              COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_count,
+              COALESCE(SUM(paid_amount), 0) AS collected,
+              COALESCE(SUM(CASE WHEN is_debt THEN owed END), 0) AS debt_amount,
+              COUNT(CASE WHEN is_debt AND owed > 0 THEN 1 END) AS debt_count,
+              COALESCE(SUM(CASE WHEN NOT is_debt THEN owed END), 0) AS pending_amount,
+              COUNT(CASE WHEN NOT is_debt AND owed > 0 THEN 1 END) AS pending_count,
+              COUNT(CASE WHEN status = 'partial' THEN 1 END) AS partial_count,
               COUNT(CASE WHEN status = 'paid' THEN 1 END) AS paid_count
        FROM (${SHEET_SQL})`,
     )
@@ -110,22 +129,22 @@ export function monthSummary(month) {
   return { ...totals, students, activeGroups };
 }
 
-// Biggest unpaid amounts first.
+// Biggest overdue amounts first (debts and late partial payments).
 export function topDebtors(month, limit = 8) {
   return getDb()
-    .prepare(`SELECT * FROM (${SHEET_SQL}) WHERE status = 'debt' ORDER BY amount DESC, full_name LIMIT ?`)
+    .prepare(`SELECT * FROM (${SHEET_SQL}) WHERE is_debt AND owed > 0 ORDER BY owed DESC, full_name LIMIT ?`)
     .all(...sheetArgs(month), limit);
 }
 
-// Latest paid records (any month), newest payment date first, for the dashboard feed.
+// Latest paid or partly paid records (any month), newest payment date first, for the dashboard feed.
 export function recentPayments(limit = 6) {
   return getDb()
     .prepare(
-      `SELECT p.amount, p.month, p.method, p.paid_at, u.id AS student_id, u.full_name, u.photo_path, g.name AS group_name
+      `SELECT p.amount, p.month, p.method, p.paid_at, p.status, u.id AS student_id, u.full_name, u.photo_path, g.name AS group_name
        FROM payments p
        JOIN users u ON u.id = p.student_id
        JOIN groups g ON g.id = p.group_id
-       WHERE p.status = 'paid' AND p.paid_at IS NOT NULL
+       WHERE p.status IN ('paid', 'partial') AND p.paid_at IS NOT NULL
        ORDER BY p.paid_at DESC, p.id DESC LIMIT ?`,
     )
     .all(limit);
@@ -138,7 +157,7 @@ export function incomeByMonth(month, count = 6) {
   const rows = getDb()
     .prepare(
       `SELECT month, SUM(amount) AS collected FROM payments
-       WHERE status = 'paid' AND month BETWEEN ? AND ? GROUP BY month`,
+       WHERE status IN ('paid', 'partial') AND month BETWEEN ? AND ? GROUP BY month`,
     )
     .all(first, month);
   const byMonth = new Map(rows.map((r) => [r.month, r.collected]));

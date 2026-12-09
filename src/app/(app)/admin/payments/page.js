@@ -16,8 +16,13 @@ import Pager, { pagerLabels } from "@/components/pager";
 import { paginate } from "@/lib/paging";
 import { savePaymentAction } from "./actions";
 
-const ROW_TONE = { paid: "border-success", debt: "border-danger", pending: "border-accent" };
-const BADGE = { paid: "bg-success-soft text-success", debt: "bg-danger-soft text-danger", pending: "bg-accent-soft text-accent" };
+const ROW_TONE = { paid: "border-success", partial: "border-secondary", debt: "border-danger", pending: "border-accent" };
+const BADGE = {
+  paid: "bg-success-soft text-success",
+  partial: "bg-secondary-soft text-secondary",
+  debt: "bg-danger-soft text-danger",
+  pending: "bg-accent-soft text-accent",
+};
 
 export async function generateMetadata() {
   const t = await getT();
@@ -34,7 +39,7 @@ export default async function PaymentsPage({ searchParams }) {
   // Each row carries a form, so pages are shorter than other lists.
   const paging = paginate(rows, params.page, 30);
 
-  const sum = (s) => rows.filter((r) => r.status === s).reduce((total, r) => total + r.amount, 0);
+  const total = (list, key) => list.reduce((sum, r) => sum + r[key], 0);
   const count = (s) => rows.filter((r) => r.status === s).length;
 
   return (
@@ -72,6 +77,7 @@ export default async function PaymentsPage({ searchParams }) {
           <select name="status" defaultValue={status} className={inputClass}>
             <option value="">{t("common.all")}</option>
             <option value="paid">{t("payments.paid")}</option>
+            <option value="partial">{t("payments.partial")}</option>
             <option value="pending">{t("payments.pending")}</option>
             <option value="debt">{t("payments.debt")}</option>
           </select>
@@ -88,10 +94,10 @@ export default async function PaymentsPage({ searchParams }) {
       </MonthFilter>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard tone="secondary" label={t("payments.collected")} value={formatMoney(sum("paid"))} />
-        <StatCard tone="danger" label={t("payments.debtAmount")} value={formatMoney(sum("debt"))} />
-        <StatCard tone="accent" label={t("payments.pendingAmount", { date: dueDate(month) })} value={formatMoney(sum("pending"))} />
-        <StatCard label={t("payments.counts")} value={`${count("paid")} / ${count("pending")} / ${count("debt")}`} />
+        <StatCard tone="secondary" label={t("payments.collected")} value={formatMoney(total(rows, "paid_amount"))} />
+        <StatCard tone="danger" label={t("payments.debtAmount")} value={formatMoney(total(rows.filter((r) => r.is_debt), "owed"))} />
+        <StatCard tone="accent" label={t("payments.pendingAmount", { date: dueDate(month) })} value={formatMoney(total(rows.filter((r) => !r.is_debt), "owed"))} />
+        <StatCard label={t("payments.counts")} value={`${count("paid")} / ${count("partial")} / ${count("pending")} / ${count("debt")}`} />
       </div>
 
       {rows.length === 0 ? (
@@ -102,7 +108,7 @@ export default async function PaymentsPage({ searchParams }) {
             // Key includes the month, so the form starts fresh when the filter changes.
             <li
               key={`${r.student_id}-${r.group_id}-${month}`}
-              className={`rounded-xl border-l-4 bg-surface p-3 shadow-sm ring-1 ring-line ${ROW_TONE[r.status]}`}
+              className={`rounded-xl border-l-4 bg-surface p-3 shadow-sm ring-1 ring-line ${r.is_debt ? ROW_TONE.debt : ROW_TONE[r.status]}`}
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
@@ -115,7 +121,10 @@ export default async function PaymentsPage({ searchParams }) {
                   </div>
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[r.status]}`}>
-                  {r.payment_id ? t(`payments.${r.status}`) : r.status === "pending" ? t("payments.pendingUntil", { date: dueDate(month) }) : t("payments.overdue")}
+                  {r.status === "partial"
+                    ? t("payments.partialLine", { paid: formatMoney(r.paid_amount), left: formatMoney(r.owed) })
+                    : r.payment_id ? t(`payments.${r.status}`) : r.status === "pending" ? t("payments.pendingUntil", { date: dueDate(month) }) : t("payments.overdue")}
+                  {r.status === "partial" && r.is_debt ? ` · ${t("payments.overdue")}` : ""}
                   {r.status === "paid" && r.paid_at && ` · ${r.paid_at}`}
                   {r.status === "paid" && r.method && ` · ${t(`payments.methods.${r.method}`)}`}
                 </span>
@@ -137,6 +146,9 @@ export default async function PaymentsPage({ searchParams }) {
                   <div className="col-span-2 flex gap-2 sm:col-span-1">
                     <button name="status" value="paid" className="rounded-lg bg-success px-3 py-2 text-sm font-medium text-on-primary hover:opacity-90">
                       {t("payments.markPaid")}
+                    </button>
+                    <button name="status" value="partial" title={t("payments.partialHint")} className="rounded-lg border border-secondary px-3 py-2 text-sm font-medium text-secondary hover:bg-secondary-soft">
+                      {t("payments.markPartial")}
                     </button>
                     <button name="status" value="debt" className="rounded-lg border border-danger px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
                       {t("payments.markDebt")}

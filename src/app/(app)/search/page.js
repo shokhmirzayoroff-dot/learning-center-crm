@@ -51,7 +51,7 @@ const Tile = ({ icon, tone }) => (
 const Badge = ({ tone, children }) => (
   <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>{children}</span>
 );
-const PAID = { paid: "bg-success-soft text-success", debt: "bg-danger-soft text-danger" };
+const PAID = { paid: "bg-success-soft text-success", partial: "bg-secondary-soft text-secondary", debt: "bg-danger-soft text-danger" };
 
 // One search page for every role; results depend on what the role may open.
 export default async function SearchPage({ searchParams }) {

@@ -71,6 +71,7 @@ All variables:
 | `SUPER_ADMIN_PASSWORD`  | first run | Password of the first super admin (at least 8 characters) |
 | `SUPER_ADMIN_FULL_NAME` | no       | Display name. Default: `Super Admin`                       |
 | `UPLOADS_DIR`           | no       | Folder for uploaded files. Default: `data/uploads`         |
+| `BACKUP_DIR`            | no       | Folder for daily database backups. Default: `backups` next to the database file (`data/backups`) |
 | `APP_TIMEZONE`          | no       | Time zone for "today" and the current month. Default: `Asia/Tashkent` |
 | `APP_SERVER_URL`        | phone apps | Hosted site address the Android / iOS app opens, e.g. `https://crm.example.uz` |
 | `SESSION_COOKIE_SECURE` | no       | `true`/`false`. Default: `true` only when `NODE_ENV=production`. Set `false` if you run `npm start` over plain `http://` (not localhost). |
@@ -266,6 +267,18 @@ and **debt** after it. Pending is shown separately on the payments page
 (filter + total), on the admin home and to the student; debtors lists and
 reports count only real debt. A record marked "debt" by an admin stays debt.
 
+### Partial payments
+
+On the payments page, enter the amount paid so far and press **Partly**
+(*Qisman*). The record is saved as `partial`: the amount is what was received,
+the rest of the group fee is still owed. That rest counts as pending until the
+due date and as debt after it (debt filter, debtors lists, reports, home
+card), and the student keeps getting reminders for the rest. The student
+sees "paid X · left Y" and gets a notice with both amounts. When the student
+pays the rest, enter the full fee and press **Mark paid** (a partial amount that
+reaches the fee is saved as paid automatically). Excel has *fee*, *paid* and
+*left* columns.
+
 ## Payment reminders
 
 The app reminds students itself; no SMS or Telegram is needed. Every day from
@@ -315,6 +328,23 @@ the app is closed; tapping it opens the right page.
   for the summary, income, debtors and joined/left students.
 
 The files are written by `src/lib/xlsx.js` (a small built-in writer, no library).
+
+## Backups
+
+- Every day the server saves a full copy of the database by itself (SQLite
+  online backup, safe while the app runs): `data/backups/crm-YYYY-MM-DD.db`
+  (folder: `BACKUP_DIR`). The last 30 copies are kept, older ones are deleted.
+  Code: `src/lib/backup.js`, started in `src/instrumentation.js`.
+- Super admin → Profile → **Backups** (`/super-admin/backups`): list of copies,
+  **Download**, and **Make a copy now**. `npm run backup` does the same from the
+  command line (overwrites today's copy).
+- The copies live on the same server as the app. Download one regularly, or
+  (once the app is hosted) copy the folder to cloud storage, so a lost server
+  does not lose the data too.
+- Restore: stop the app, copy the backup over `data/crm.db` (delete
+  `data/crm.db-wal` and `data/crm.db-shm` if they exist), start the app.
+- Profile photos (`UPLOADS_DIR`) are files, not in the database: back up that
+  folder separately if you need them.
 
 ## Demo data
 

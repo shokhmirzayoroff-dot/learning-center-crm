@@ -15,6 +15,7 @@ export async function generateMetadata() {
 // Look of each notice kind, and which filter tab it belongs to.
 const KINDS = {
   payment_received: { icon: "wallet", box: "bg-success-soft text-success", filter: "payments" },
+  payment_partial: { icon: "wallet", box: "bg-accent-soft text-accent", filter: "payments" },
   payment_reminder: { icon: "alert", box: "bg-accent-soft text-accent", filter: "payments" },
   monthly_report: { icon: "report", box: "bg-accent-soft text-accent", filter: "reports" },
 };

@@ -16,16 +16,18 @@ export const REMINDER_KIND = "payment_reminder";
 // Reminders are not sent before this local hour (no notices at night).
 const FIRST_HOUR = 9;
 
-// Unpaid group memberships of active students for a month
-// (no record, or a record marked "debt"), only for students who had joined by then.
+// Unpaid group memberships of active students for a month (no record, a record
+// marked "debt", or a partial payment with money still owed), only for students
+// who had joined by then. amount = what is still to pay.
 const UNPAID_SQL = `
   SELECT gs.student_id, gs.group_id, g.name AS group_name,
-         COALESCE(p.amount, g.monthly_fee) AS amount
+         CASE WHEN p.status = 'partial' THEN g.monthly_fee - p.amount
+              ELSE COALESCE(p.amount, g.monthly_fee) END AS amount
   FROM group_students gs
   JOIN users u ON u.id = gs.student_id AND u.is_active = 1
   JOIN groups g ON g.id = gs.group_id
   LEFT JOIN payments p ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
-  WHERE (p.id IS NULL OR p.status = 'debt') AND gs.joined_at <= ? AND g.monthly_fee > 0`;
+  WHERE (p.id IS NULL OR p.status = 'debt' OR (p.status = 'partial' AND p.amount < g.monthly_fee)) AND gs.joined_at <= ? AND g.monthly_fee > 0`;
 
 // Creates or refreshes today's reminders. Safe to call many times a day:
 // a notice already refreshed today is left alone. Resolves to how many were sent
@@ -66,6 +68,13 @@ export function clearPaymentReminder(studentId, groupId, month) {
   getDb()
     .prepare("DELETE FROM notifications WHERE user_id = ? AND kind = ? AND ref = ?")
     .run(studentId, REMINDER_KIND, `${groupId}:${month}`);
+}
+
+// Part of the month was paid: today's reminder (if any) shows the rest from now on.
+export function setReminderAmount(studentId, groupId, month, amount) {
+  getDb()
+    .prepare("UPDATE notifications SET data = json_set(data, '$.amount', CAST(? AS INTEGER)) WHERE user_id = ? AND kind = ? AND ref = ?")
+    .run(amount, studentId, REMINDER_KIND, `${groupId}:${month}`);
 }
 
 function localHour() {

@@ -25,14 +25,14 @@ export function monthlyReport(month) {
     }),
   );
 
-  // Income: paid records of this month, by payment method.
+  // Income: paid and partly paid records of this month, by payment method.
   const paid = db
     .prepare(
-      `SELECT p.amount, p.method, p.paid_at, p.note, u.full_name, g.name AS group_name
+      `SELECT p.amount, p.status, p.method, p.paid_at, p.note, u.full_name, g.name AS group_name
        FROM payments p
        JOIN users u ON u.id = p.student_id
        JOIN groups g ON g.id = p.group_id
-       WHERE p.month = ? AND p.status = 'paid'
+       WHERE p.month = ? AND p.status IN ('paid', 'partial')
        ORDER BY p.paid_at, u.full_name`,
     )
     .all(month);
@@ -43,14 +43,14 @@ export function monthlyReport(month) {
   }
   const collected = paid.reduce((sum, p) => sum + p.amount, 0);
 
-  // Debts: one line per student, with all their unpaid groups.
+  // Debts: one line per student, with all their overdue groups (unpaid part only).
   const debtsByStudent = new Map();
   for (const r of paymentSheet({ month, status: "debt" })) {
     const d = debtsByStudent.get(r.student_id) ?? {
       student_id: r.student_id, full_name: r.full_name, photo_path: r.photo_path, phone: r.phone, groups: [], amount: 0,
     };
     d.groups.push(r.group_name);
-    d.amount += r.amount;
+    d.amount += r.owed;
     debtsByStudent.set(r.student_id, d);
   }
   const debtors = [...debtsByStudent.values()].sort((a, b) => b.amount - a.amount);

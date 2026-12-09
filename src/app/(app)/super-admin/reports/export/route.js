@@ -29,10 +29,10 @@ export async function GET(request) {
   };
   const income = {
     name: t("export.income"),
-    widths: [28, 24, 12, 12, 14, 30],
+    widths: [28, 24, 12, 12, 14, 14, 30],
     rows: [
-      [t("export.student"), t("payments.group"), t("payments.paidAt"), t("payments.amount"), t("payments.method"), t("payments.note")],
-      ...r.paid.map((p) => [p.full_name, p.group_name, p.paid_at, p.amount, method(p.method), p.note]),
+      [t("export.student"), t("payments.group"), t("payments.paidAt"), t("payments.amount"), t("payments.method"), t("payments.status"), t("payments.note")],
+      ...r.paid.map((p) => [p.full_name, p.group_name, p.paid_at, p.amount, method(p.method), t(`payments.${p.status}`), p.note]),
     ],
   };
   const debtors = {

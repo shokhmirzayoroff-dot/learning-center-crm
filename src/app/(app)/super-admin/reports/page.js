@@ -110,7 +110,7 @@ export default async function ReportsPage({ searchParams }) {
                 {r.paid.slice(0, LIST_MAX).map((p, i) => (
                   <li key={i} className="flex justify-between gap-3 py-2">
                     <span className="min-w-0 truncate">
-                      {p.full_name} <span className="text-muted">· {p.group_name} · {p.paid_at} · {t(`payments.methods.${p.method ?? "none"}`)}{p.note && ` · ${p.note}`}</span>
+                      {p.full_name} <span className="text-muted">· {p.group_name} · {p.paid_at} · {t(`payments.methods.${p.method ?? "none"}`)}{p.status === "partial" && ` · ${t("payments.partial")}`}{p.note && ` · ${p.note}`}</span>
                     </span>
                     <span className="shrink-0 font-medium">{formatMoney(p.amount)}</span>
                   </li>

@@ -13,7 +13,7 @@ export async function generateMetadata() {
   return { title: t("student.payments") };
 }
 
-// This month per group (paid / pending until the due date / debt), then the history.
+// This month per group (paid / partly paid / pending until the due date / debt), then the history.
 export default async function StudentPaymentsPage({ searchParams }) {
   const user = await requireUser(["student"]);
   const t = await getT();
@@ -41,9 +41,11 @@ export default async function StudentPaymentsPage({ searchParams }) {
                   <div className="min-w-0">
                     <div className="font-medium">{g.name}</div>
                     <div className="text-sm text-muted">
-                      {money(g.paid_amount ?? g.monthly_fee)}
-                      {status === "paid" && g.paid_at && ` · ${g.paid_at}`}
-                      {status === "paid" && g.method && ` · ${t(`payments.methods.${g.method}`)}`}
+                      {status === "partial"
+                        ? t("payments.partialLine", { paid: formatMoney(g.paid_amount), left: formatMoney(g.owed) })
+                        : money(g.paid_amount ?? g.monthly_fee)}
+                      {(status === "paid" || status === "partial") && g.paid_at && ` · ${g.paid_at}`}
+                      {(status === "paid" || status === "partial") && g.method && ` · ${t(`payments.methods.${g.method}`)}`}
                     </div>
                   </div>
                   <Badge kind={status}>{t(`payments.${status}`)}</Badge>
@@ -69,7 +71,7 @@ export default async function StudentPaymentsPage({ searchParams }) {
                   <span className="font-medium">{formatMoney(p.amount)}</span>
                   <Badge kind={p.status}>
                     {t(`payments.${p.status}`)}
-                    {p.status === "paid" && p.method && ` · ${t(`payments.methods.${p.method}`)}`}
+                    {(p.status === "paid" || p.status === "partial") && p.method && ` · ${t(`payments.methods.${p.method}`)}`}
                   </Badge>
                 </span>
               </li>
