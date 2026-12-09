@@ -468,7 +468,7 @@ const uz = {
       role: "student yoki teacher (bo'sh bo'lsa student)",
       group: "Guruh nomi, faqat o'quvchilar uchun (ixtiyoriy)",
       address: "Yashash manzili (o'quvchi va o'qituvchi uchun majburiy)",
-      parents: "Ota yoki onaning telefoni (o'quvchi uchun kamida bittasi majburiy)",
+      parents: "Otasining telefoni o'quvchi uchun majburiy, onasiniki ixtiyoriy",
       other: "Telefon, tug'ilgan sana (ixtiyoriy)",
     },
     file: "Fayl (.xlsx yoki .csv)",
@@ -595,7 +595,7 @@ const uz = {
   },
   users: {
     incomplete: "Ma'lumot to'liq emas",
-    missing: { address: "yashash manzili", parentPhone: "ota yoki onaning telefoni" },
+    missing: { address: "yashash manzili", parentPhone: "otasining telefoni" },
     missingStaff: "Ma'lumot to'liq emas: {list}. Quyidagi formada to'ldiring.",
     missingSelf: "Ma'lumotingiz to'liq emas: {list}. Iltimos, to'ldiring.",
     title: "Foydalanuvchilar",
@@ -781,7 +781,7 @@ const uz = {
   },
   profile: {
     addressHint: "O'quvchi va o'qituvchi uchun majburiy.",
-    parentHint: "Kamida bittasi majburiy: otasining yoki onasining telefoni.",
+    parentHint: "Otasining telefoni majburiy, onasiniki ixtiyoriy.",
     install: {
       title: "Ilovani o'rnatish",
       button: "Ilovani o'rnatish",
@@ -810,7 +810,7 @@ const uz = {
     passwordChanged: "Parol o'zgartirildi. Boshqa qurilmalardan chiqarildi.",
     errors: {
     addressRequired: "Yashash manzilini kiriting (o'quvchi va o'qituvchi uchun majburiy).",
-    parentRequired: "Ota yoki onaning telefon raqamini kiriting (kamida bittasi majburiy).",
+    parentRequired: "Otasining telefon raqamini kiriting (o'quvchi uchun majburiy).",
       birthDate: "To'g'ri tug'ilgan sanani kiriting.",
       address: "Manzil juda uzun (200 belgigacha).",
       photoMissing: "Avval rasmni tanlang.",

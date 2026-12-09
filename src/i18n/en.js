@@ -468,7 +468,7 @@ const en = {
       role: "student or teacher (empty = student)",
       group: "Group name, students only (optional)",
       address: "Home address (required for students and teachers)",
-      parents: "Father's or mother's phone (at least one required for students)",
+      parents: "Father's phone required for students, mother's optional",
       other: "Phone, birth date (optional)",
     },
     file: "File (.xlsx or .csv)",
@@ -595,7 +595,7 @@ const en = {
   },
   users: {
     incomplete: "Missing info",
-    missing: { address: "home address", parentPhone: "a parent's phone" },
+    missing: { address: "home address", parentPhone: "father's phone" },
     missingStaff: "Missing info: {list}. Fill it in the form below.",
     missingSelf: "Your profile is missing: {list}. Please fill it in.",
     title: "Users",
@@ -781,7 +781,7 @@ const en = {
   },
   profile: {
     addressHint: "Required for students and teachers.",
-    parentHint: "At least one is required: father's or mother's phone.",
+    parentHint: "Father's phone is required, mother's is optional.",
     install: {
       title: "Install the app",
       button: "Install app",
@@ -810,7 +810,7 @@ const en = {
     passwordChanged: "Password changed. Other devices were logged out.",
     errors: {
     addressRequired: "Enter the home address (required for students and teachers).",
-    parentRequired: "Enter the father's or mother's phone (at least one is required).",
+    parentRequired: "Enter the father's phone (required for students).",
       birthDate: "Enter a valid date of birth.",
       address: "The address is too long (up to 200 characters).",
       photoMissing: "Choose a photo first.",

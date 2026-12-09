@@ -30,9 +30,9 @@ export function readProfileDetails(formData, role) {
     return { errorKey: "profile.errors.birthDate" };
   }
   if (values.address && values.address.length > 200) return { errorKey: "profile.errors.address" };
-  // Home address is required for students and teachers; students also need at least one parent's phone.
+  // Home address is required for students and teachers; students also need their father's phone.
   if (ADDRESS_ROLES.includes(role) && !values.address) return { errorKey: "profile.errors.addressRequired" };
-  if (isStudent && !values.father_phone && !values.mother_phone) return { errorKey: "profile.errors.parentRequired" };
+  if (isStudent && !values.father_phone) return { errorKey: "profile.errors.parentRequired" };
   return { values };
 }
 
@@ -42,7 +42,7 @@ export const ADDRESS_ROLES = ["student", "teacher"];
 export function missingDetails(user) {
   const missing = [];
   if (ADDRESS_ROLES.includes(user.role) && !user.address) missing.push("address");
-  if (user.role === "student" && !user.father_phone && !user.mother_phone) missing.push("parentPhone");
+  if (user.role === "student" && !user.father_phone) missing.push("parentPhone");
   return missing;
 }
 

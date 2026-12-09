@@ -171,16 +171,15 @@ db.transaction(() => {
   }
 
   // Students: most attend one group, every fourth one attends two.
-  // Address and at least one parent's phone are required; every 150th student is an old
+  // Address and the father's phone are required; every 150th student is an old
   // record without them, to show the "missing info" hint.
   const student = (i) => {
-    const father = chance(0.8) ? phone() : null;
     const old = i % 150 === 0;
     return user("student", `student${String(i).padStart(4, "0")}`, {
       birth: `20${between(5, 14).toString().padStart(2, "0")}-${String(between(1, 12)).padStart(2, "0")}-${String(between(1, 28)).padStart(2, "0")}`,
       address: old ? null : `Toshkent, ${pick(STREETS)} ko'chasi, ${between(1, 120)}-uy`,
-      father: old ? null : father,
-      mother: old ? null : !father || chance(0.9) ? phone() : null,
+      father: old ? null : phone(),
+      mother: old ? null : chance(0.9) ? phone() : null,
     });
   };
   // About half the students were already there when the history starts; the rest joined later.

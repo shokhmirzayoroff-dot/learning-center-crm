@@ -6,8 +6,8 @@ import { Field, inputClass } from "@/components/ui";
 export default function ProfileFields({ t, user, showParents, role }) {
   const optional = ` (${t("common.optional")})`;
   const addressRequired = role === "student" || role === "teacher";
-  const phoneInput = (name, value) => (
-    <input id={name} name={name} type="tel" defaultValue={value ?? ""} placeholder="+998 90 123 45 67" className={inputClass} />
+  const phoneInput = (name, value, required = false) => (
+    <input id={name} name={name} type="tel" required={required} defaultValue={value ?? ""} placeholder="+998 90 123 45 67" className={inputClass} />
   );
 
   return (
@@ -36,9 +36,9 @@ export default function ProfileFields({ t, user, showParents, role }) {
           <p className="mb-2 text-xs text-muted">{t("profile.parentHint")}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("profile.fatherPhone")} htmlFor="father_phone">
-              {phoneInput("father_phone", user?.father_phone)}
+              {phoneInput("father_phone", user?.father_phone, role === "student")}
             </Field>
-            <Field label={t("profile.motherPhone")} htmlFor="mother_phone">
+            <Field label={t("profile.motherPhone") + optional} htmlFor="mother_phone">
               {phoneInput("mother_phone", user?.mother_phone)}
             </Field>
           </div>
