@@ -254,10 +254,15 @@ Results update while typing (`src/components/search-box.js`), and each role
 only finds what it may open (`src/lib/search.js`, plain SQL `LIKE`, at least
 2 letters, 10 results per section):
 
-- **Admin / super admin:** students and staff they manage (name, username,
-  phone) and groups (name or teacher).
-- **Teacher:** own groups and the students in them.
-- **Student:** own groups and homework.
+- **Admin / super admin:** students (by name, username, phone, parents'
+  phones or group name), staff, groups (by name, teacher or lesson day) and
+  payments (by student, group, month like `2026-12`, note or method name).
+- **Teacher:** own groups (name or lesson day), their students (also by group
+  name), own homework (title, text, due date) and grades (student, homework, comment).
+- **Student:** own groups and teachers, lesson days ("Dushanba", "14:00"),
+  homework, grades and payments (month, group or method name).
+
+Day and payment-method names are matched in the current language.
 
 ## Profile, settings and notifications
 
