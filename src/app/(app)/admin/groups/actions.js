@@ -18,6 +18,7 @@ import {
 } from "@/lib/groups";
 import { readGroupForm, readScheduleForm } from "@/lib/validation";
 import { toId } from "@/lib/format";
+import { isStudentInGroup } from "@/lib/teacher";
 import { audit } from "@/lib/audit";
 
 // Every group action: check access, then find the group from the hidden "group_id" field.
@@ -150,6 +151,7 @@ export async function transferStudentAction(formData) {
   if (!group) return { error: t("common.notFound") };
   const target = getGroup(toId(formData.get("to_group_id")));
   if (!target || target.id === group.id) return { error: t("groups.errors.transferTarget") };
+  if (isStudentInGroup(target.id, toId(formData.get("student_id")))) return { error: t("groups.errors.inTarget") };
   if (isGroupFull(target.id)) return { error: t("groups.errors.full", { capacity: target.capacity }) };
   transferStudent(group.id, target.id, toId(formData.get("student_id")));
   await audit("student_transfer", { type: "user", id: toId(formData.get("student_id")) }, { from: group.name, to: target.name });

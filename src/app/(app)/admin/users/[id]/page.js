@@ -69,6 +69,7 @@ export default async function EditUserPage({ params, searchParams }) {
           </form>
         </div>
         {!user.is_active && <p className="mt-2 text-sm text-muted">{t("users.deactivated")}</p>}
+        {!!user.is_active && user.role === "student" && <p className="mt-2 text-sm text-muted">{t("users.deactivateHint")}</p>}
       </Card>
     </div>
   );

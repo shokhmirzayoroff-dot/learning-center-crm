@@ -137,7 +137,7 @@ export default async function PaymentsPage({ searchParams }) {
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[r.status]}`}>
                   {r.status === "partial"
                     ? t("payments.partialLine", { paid: formatMoney(r.paid_amount), left: formatMoney(r.owed) })
-                    : r.payment_id ? t(`payments.${r.status}`) : r.status === "pending" ? t("payments.pendingUntil", { date: dueDate(month) }) : t("payments.overdue")}
+                    : r.payment_id || r.status === "paid" ? t(`payments.${r.status}`) : r.status === "pending" ? t("payments.pendingUntil", { date: dueDate(month) }) : t("payments.overdue")}
                   {r.status === "partial" && r.is_debt ? ` · ${t("payments.overdue")}` : ""}
                   {r.status === "paid" && r.paid_at && ` · ${r.paid_at}`}
                   {r.status === "paid" && r.method && ` · ${t(`payments.methods.${r.method}`)}`}

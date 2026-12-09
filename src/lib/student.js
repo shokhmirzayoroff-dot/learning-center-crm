@@ -5,21 +5,26 @@ import { getDb } from "@/lib/db";
 
 export function studentGroups(studentId, month) {
   const db = getDb();
+  // Groups that ended before this month are left out. A group that starts later,
+  // or a 100% discount, owes nothing for this month.
   const groups = db
     .prepare(
       `SELECT g.id, g.name, MAX(g.monthly_fee - gs.discount, 0) AS monthly_fee, gs.discount, t.full_name AS teacher,
-              p.status AS payment_status, p.amount AS paid_amount, p.method, p.paid_at,
-              CASE p.status WHEN 'paid' THEN 0
-                            WHEN 'partial' THEN MAX(MAX(g.monthly_fee - gs.discount, 0) - p.amount, 0)
-                            ELSE COALESCE(p.amount, MAX(g.monthly_fee - gs.discount, 0)) END AS owed
+              COALESCE(p.status, CASE WHEN MAX(g.monthly_fee - gs.discount, 0) = 0 THEN 'paid'
+                                      WHEN substr(g.start_date, 1, 7) > @month THEN 'pending' END) AS payment_status,
+              p.amount AS paid_amount, p.method, p.paid_at,
+              CASE WHEN p.status = 'paid' THEN 0
+                   WHEN p.status = 'partial' THEN MAX(MAX(g.monthly_fee - gs.discount, 0) - p.amount, 0)
+                   WHEN p.id IS NULL AND substr(g.start_date, 1, 7) > @month THEN 0
+                   ELSE COALESCE(p.amount, MAX(g.monthly_fee - gs.discount, 0)) END AS owed
        FROM group_students gs
        JOIN groups g ON g.id = gs.group_id
        LEFT JOIN users t ON t.id = g.teacher_id
-       LEFT JOIN payments p ON p.group_id = g.id AND p.student_id = gs.student_id AND p.month = ?
-       WHERE gs.student_id = ?
+       LEFT JOIN payments p ON p.group_id = g.id AND p.student_id = gs.student_id AND p.month = @month
+       WHERE gs.student_id = @studentId AND (g.end_date IS NULL OR substr(g.end_date, 1, 7) >= @month)
        ORDER BY g.name`,
     )
-    .all(month, studentId);
+    .all({ month, studentId });
   const schedule = db
     .prepare(
       `SELECT s.group_id, s.weekday, s.start_time, s.end_time, g.name AS group_name

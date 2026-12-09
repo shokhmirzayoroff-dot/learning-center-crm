@@ -65,7 +65,7 @@ export function SectionTitle({ title, href, moreLabel, id }) {
 // Quick-action tiles: a scrolling row on phones, a grid on wide screens.
 export function QuickActions({ items, cols = "sm:grid-cols-5" }) {
   return (
-    <nav className={`-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:overflow-visible sm:px-0 ${cols}`}>
+    <nav className={`-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:overflow-visible sm:px-0 ${cols}`}>
       {items.map((item) => (
         <Link
           key={item.href + item.label}
@@ -85,7 +85,7 @@ export function QuickActions({ items, cols = "sm:grid-cols-5" }) {
 // Horizontal row of cards with snap scrolling (wraps into a grid on wide screens when `grid`).
 export function CardRow({ children, grid = "sm:grid-cols-3" }) {
   return (
-    <div className={`-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:overflow-visible sm:px-0 ${grid}`}>
+    <div className={`-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:overflow-visible sm:px-0 ${grid}`}>
       {children}
     </div>
   );

@@ -291,6 +291,10 @@ const uz = {
     homeTitle: "{count} ta onlayn to'lov tekshirilishi kerak",
     homeHint: "O'quvchilar ilovadan to'lov yuborishdi",
     errors: {
+      paid: "Bu oy uchun to'lov allaqachon qabul qilingan.",
+      tooMuch: "Bu oy uchun {max} so'mdan ko'p yubora olmaysiz.",
+      future: "Kelgusi oydan keyingi oylar uchun yuborib bo'lmaydi.",
+      paidAlready: "Bu oy allaqachon to'langan. To'lovni tekshirib, rad eting.",
       group: "Guruhingizni tanlang.",
       month: "Oyni tanlang.",
       amount: "To'lagan summangizni yozing.",
@@ -311,6 +315,7 @@ const uz = {
     badge: "qaytarildi {amount}",
     reportTitle: "Qaytarilgan pullar ({count})",
     errors: {
+      locked: "Bu to'lovdan pul qaytarilgan ({refunded} so'm). Summani bundan kam qilib yoki qarz qilib bo'lmaydi.",
       reason: "Sababni yozing (200 belgigacha).",
       notPaid: "Faqat to'langan oy uchun pul qaytariladi.",
       tooMuch: "Bu to'langan summadan (avvalgi qaytarishlarni hisobga olib) ko'p.",
@@ -613,6 +618,7 @@ const uz = {
     role: "Rol",
     roleFixed: "Hisob yaratilgandan keyin rolni o'zgartirib bo'lmaydi.",
     created: "Foydalanuvchi yaratildi.",
+    deactivateHint: "O'chirib qo'yilsa, o'quvchi barcha guruhlaridan ham chiqariladi (\"ketdi\" deb yoziladi).",
     deactivated: "Foydalanuvchi o'chirib qo'yildi. U endi tizimga kira olmaydi.",
     activated: "Foydalanuvchi faollashtirildi.",
     errors: {
@@ -665,6 +671,7 @@ const uz = {
     noAvailableStudents: "Barcha faol o'quvchilar allaqachon shu guruhda.",
     created: "Guruh yaratildi.",
     errors: {
+      inTarget: "O'quvchi bu guruhda allaqachon bor.",
       room: "Xona nomi juda uzun (50 belgigacha).",
       capacity: "Maksimal o'quvchi 1 dan 500 gacha bo'lishi kerak.",
       dates: "Tugash sanasi boshlanishidan oldin.",
@@ -736,6 +743,7 @@ const uz = {
       topicLabel: "Mavzu: {topic}",
     },
     errors: {
+      future: "Kelajakdagi kun uchun davomat qilib bo'lmaydi.",
       fileSize: "Fayl 5 MB dan katta.",
       fileType: "Bu fayl turi qabul qilinmaydi (PDF, rasm, Word, Excel, PowerPoint).",
       title: "Sarlavhani kiriting (200 belgigacha).",
