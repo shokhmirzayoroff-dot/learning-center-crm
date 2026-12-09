@@ -2,7 +2,7 @@ import { Field, inputClass } from "@/components/ui";
 import ProfileFields from "@/components/profile-fields";
 
 // Shared inputs for the create and edit user forms.
-export default function UserFields({ t, user, roles }) {
+export default function UserFields({ t, user, roles, defaultRole }) {
   const isNew = !user;
   return (
     <>
@@ -21,7 +21,7 @@ export default function UserFields({ t, user, roles }) {
       </Field>
       {isNew ? (
         <Field label={t("users.role")} htmlFor="role">
-          <select id="role" name="role" defaultValue={roles.includes("student") ? "student" : roles[0]} className={inputClass}>
+          <select id="role" name="role" defaultValue={defaultRole ?? (roles.includes("student") ? "student" : roles[0])} className={inputClass}>
             {roles.map((r) => (
               <option key={r} value={r}>{t(`roles.${r}`)}</option>
             ))}

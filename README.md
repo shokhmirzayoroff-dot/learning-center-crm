@@ -240,12 +240,43 @@ feed grouped by day):
 - **Admin / super admin** (`src/components/staff-home.js`): collected money for
   the month with ‹ › month switch and progress, quick actions (new user, new
   group, payments, debtors, reports), key numbers, debtors, latest payments.
-- **Teacher** (`/teacher`): today's lessons (tap to open attendance) and groups.
+- **Teacher** (`/teacher`): today's lessons (tap to open attendance; each shows
+  "marked / not marked"), quick actions (attendance, give homework, grade, my
+  groups, search) for the group of today's next lesson, numbers (students,
+  groups, lessons a week, attendance of the last 30 days) and group cards.
+- **First steps** (`src/components/setup-steps.js`): while the center is empty,
+  admin homes show a 3-step card: add a teacher, open a group, add students.
+  It disappears once all three are done.
 
 On phones the header becomes a compact top bar (avatar + name → profile,
 bell) and a floating bottom tab bar (`src/components/bottom-nav.js`). Wide
 screens keep the header menu. Language and light/dark mode are switched only
 on the login page and, once signed in, in Profile → Settings.
+
+## Demo data
+
+Fill an empty database with a realistic center, for exhibitions and testing:
+
+```bash
+npm run demo              # only works when there are no users besides the super admin
+npm run demo -- --force   # DELETES all data except the super admin, then loads the demo
+```
+
+It creates 2 admins, 30 teachers, 60 groups with schedules, 800 current and 40
+former students, 6 months of payments (some debts), 8 weeks of attendance,
+weekly homework with grades and notifications, in under a second. Every demo
+account uses the password `demo12345`: `admin1`, `teacher01`…`teacher30`,
+`student0001`…`student0840`. The super admin keeps its own password.
+
+## Performance
+
+Measured with the demo data (~870 users, 3 000 payments, 17 000 attendance
+rows) on `npm start`; every page answers in 10–50 ms. Long lists are sent one
+page at a time (`src/lib/paging.js`, `src/components/pager.js`) so phones get
+small pages: users 50 per page, payments 30 per page (with name/phone search),
+and the monthly report shows the first 50 payments/debtors with a link to the
+full list. Migration 007 adds indexes for the latest-payments feed, a group's
+attendance by date and notifications per user.
 
 ## Search
 

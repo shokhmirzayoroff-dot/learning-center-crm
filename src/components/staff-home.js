@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { getT } from "@/i18n";
-import { countUsersByRole } from "@/lib/dashboard";
+import { countUsersByRole, setupSteps } from "@/lib/dashboard";
 import { monthSummary, recentPayments, topDebtors } from "@/lib/payments";
 import { shiftMonth, today, yesterday } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import Avatar from "@/components/avatar";
 import Icon from "@/components/icons";
 import StatCard from "@/components/stat-card";
+import SetupSteps from "@/components/setup-steps";
 import { ActivityFeed, HeroButton, HeroCard, QuickActions, SectionTitle, groupByDay } from "@/components/home";
 
 // Home screen for admins and the super admin: month money card with month switcher,
@@ -42,6 +43,8 @@ export default async function StaffHome({ month, basePath, isSuper }) {
 
   return (
     <div className="space-y-7">
+      <SetupSteps steps={setupSteps()} t={t} />
+
       <HeroCard>
         <div className="flex items-center justify-between gap-3">
           <div className="text-sm text-white/75">{t("home.collected", { month })}</div>

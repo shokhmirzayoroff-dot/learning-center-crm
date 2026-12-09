@@ -28,6 +28,17 @@ export default async function ReportsPage({ searchParams }) {
   const month = pickMonth((await searchParams).month);
   const r = monthlyReport(month);
   const events = ["joined", "left", "graduated"].flatMap((kind) => r.movement[kind].list);
+  // Long lists are cut here; the payments page has all of them, page by page.
+  const LIST_MAX = 50;
+  const more = (count, status) =>
+    count > LIST_MAX && (
+      <p className="mt-2 text-sm text-muted">
+        {t("reports.showingFirst", { shown: LIST_MAX, count })}{" "}
+        <Link href={`/admin/payments?month=${month}&status=${status}`} className="font-medium text-primary hover:underline">
+          {t("reports.openAll")}
+        </Link>
+      </p>
+    );
 
   return (
     <div className="space-y-4">
@@ -83,7 +94,7 @@ export default async function ReportsPage({ searchParams }) {
                 {t("reports.paidList", { count: r.paid.length })}
               </summary>
               <ul className="mt-2 divide-y divide-line text-sm">
-                {r.paid.map((p, i) => (
+                {r.paid.slice(0, LIST_MAX).map((p, i) => (
                   <li key={i} className="flex justify-between gap-3 py-2">
                     <span className="min-w-0 truncate">
                       {p.full_name} <span className="text-muted">· {p.group_name} · {p.paid_at} · {t(`payments.methods.${p.method ?? "none"}`)}{p.note && ` · ${p.note}`}</span>
@@ -92,6 +103,7 @@ export default async function ReportsPage({ searchParams }) {
                   </li>
                 ))}
               </ul>
+              {more(r.paid.length, "paid")}
             </details>
           </>
         )}
@@ -102,7 +114,7 @@ export default async function ReportsPage({ searchParams }) {
           <p className="text-sm text-muted">{t("dashboard.noDebtors")}</p>
         ) : (
           <ul className="divide-y divide-line">
-            {r.debtors.map((d) => (
+            {r.debtors.slice(0, LIST_MAX).map((d) => (
               <li key={d.student_id} className="flex items-center justify-between gap-3 py-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar user={{ id: d.student_id, full_name: d.full_name, photo_path: d.photo_path }} size="sm" />
@@ -116,6 +128,7 @@ export default async function ReportsPage({ searchParams }) {
             ))}
           </ul>
         )}
+        {more(r.debtors.length, "debt")}
         <Link href={`/admin/payments?month=${month}`} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
           {t("dashboard.allPayments")}
         </Link>

@@ -11,6 +11,8 @@ import ActionForm from "@/components/action-form";
 import Avatar from "@/components/avatar";
 import MonthFilter from "@/components/month-filter";
 import StatCard from "@/components/stat-card";
+import Pager, { pagerLabels } from "@/components/pager";
+import { paginate } from "@/lib/paging";
 import { savePaymentAction } from "./actions";
 
 const ROW_TONE = { paid: "border-success", debt: "border-danger" };
@@ -31,7 +33,13 @@ export default async function PaymentsPage({ searchParams }) {
   const groupId = groups.some((g) => g.id === toId(params.group)) ? toId(params.group) : null;
   const status = ["paid", "debt"].includes(params.status) ? params.status : "";
   const method = PAYMENT_METHODS.includes(params.method) ? params.method : "";
-  const rows = paymentSheet({ month, groupId, status, method });
+  const q = String(params.q ?? "").trim();
+  const needle = q.toLowerCase();
+  const rows = paymentSheet({ month, groupId, status, method }).filter(
+    (r) => !needle || r.full_name.toLowerCase().includes(needle) || (r.phone ?? "").includes(needle),
+  );
+  // Each row carries a form, so pages are shorter than other lists.
+  const paging = paginate(rows, params.page, 30);
 
   const sum = (s) => rows.filter((r) => r.status === s).reduce((total, r) => total + r.amount, 0);
   const count = (s) => rows.filter((r) => r.status === s).length;
@@ -41,6 +49,10 @@ export default async function PaymentsPage({ searchParams }) {
       <PageHeader title={t("payments.title")} />
 
       <MonthFilter month={month} label={t("payments.month")} submitLabel={t("common.search")}>
+        <label className="text-sm">
+          <span className="mb-1 block font-medium">{t("common.search")}</span>
+          <input name="q" defaultValue={q} placeholder={t("payments.searchStudent")} className={inputClass} />
+        </label>
         <label className="text-sm">
           <span className="mb-1 block font-medium">{t("payments.group")}</span>
           <select name="group" defaultValue={groupId ?? ""} className={inputClass}>
@@ -80,7 +92,7 @@ export default async function PaymentsPage({ searchParams }) {
         <p className="text-sm text-muted">{t("payments.empty")}</p>
       ) : (
         <ul className="space-y-3">
-          {rows.map((r) => (
+          {paging.items.map((r) => (
             // Key includes the month, so the form starts fresh when the filter changes.
             <li
               key={`${r.student_id}-${r.group_id}-${month}`}
@@ -130,6 +142,13 @@ export default async function PaymentsPage({ searchParams }) {
           ))}
         </ul>
       )}
+
+      <Pager
+        paging={paging}
+        params={{ month, group: groupId, status, method, q }}
+        basePath="/admin/payments"
+        labels={pagerLabels(t)}
+      />
     </div>
   );
 }

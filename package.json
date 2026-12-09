@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:init": "node --env-file-if-exists=.env.local scripts/db-init.js",
+    "demo": "node --env-file-if-exists=.env.local scripts/demo.js",
     "app:android": "node --env-file-if-exists=.env.local scripts/app.js android",
     "app:ios": "node --env-file-if-exists=.env.local scripts/app.js ios"
   },

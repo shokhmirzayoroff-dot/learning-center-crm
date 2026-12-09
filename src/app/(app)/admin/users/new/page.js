@@ -11,16 +11,19 @@ export async function generateMetadata() {
   return { title: t("users.new") };
 }
 
-export default async function NewUserPage() {
+export default async function NewUserPage({ searchParams }) {
   const actor = await requireUser(STAFF_ROLES);
   const t = await getT();
+  const roles = manageableRoles(actor.role);
+  // ?role=teacher preselects the role (links from the home screen's first steps).
+  const role = (await searchParams).role;
 
   return (
     <div className="max-w-2xl">
       <PageHeader title={t("users.new")} back={{ href: "/admin/users", label: t("users.title") }} />
       <Card tone="primary">
         <ActionForm action={createUser} submitLabel={t("common.create")} pendingLabel={t("common.saving")}>
-          <UserFields t={t} roles={manageableRoles(actor.role)} />
+          <UserFields t={t} roles={roles} defaultRole={roles.includes(role) ? role : undefined} />
         </ActionForm>
       </Card>
     </div>

@@ -5,6 +5,8 @@ import { manageableRoles, STAFF_ROLES } from "@/lib/permissions";
 import { listUsers } from "@/lib/users";
 import { ButtonLink, PageHeader, StatusBadge, inputClass } from "@/components/ui";
 import Avatar from "@/components/avatar";
+import Pager, { pagerLabels } from "@/components/pager";
+import { paginate } from "@/lib/paging";
 
 const ROLE_BADGE = {
   admin: "bg-primary-soft text-primary",
@@ -26,7 +28,8 @@ export default async function UsersPage({ searchParams }) {
   const q = String(params.q ?? "").trim();
   const role = roles.includes(params.role) ? params.role : "";
   const status = ["active", "inactive"].includes(params.status) ? params.status : "";
-  const users = listUsers({ roles, q, role, status });
+  const paging = paginate(listUsers({ roles, q, role, status }), params.page);
+  const users = paging.items;
   const statusLabels = { active: t("common.active"), inactive: t("common.inactive") };
 
   return (
@@ -52,7 +55,7 @@ export default async function UsersPage({ searchParams }) {
         </button>
       </form>
 
-      {users.length === 0 ? (
+      {paging.total === 0 ? (
         <p className="text-sm text-muted">{t("users.empty")}</p>
       ) : (
         <ul className="divide-y divide-line rounded-xl bg-surface shadow-sm ring-1 ring-line">
@@ -77,6 +80,8 @@ export default async function UsersPage({ searchParams }) {
           ))}
         </ul>
       )}
+
+      <Pager paging={paging} params={{ q, role, status }} basePath="/admin/users" labels={pagerLabels(t)} />
     </div>
   );
 }

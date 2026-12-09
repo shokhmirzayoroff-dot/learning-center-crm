@@ -1,0 +1,274 @@
+// Usage: npm run demo            (only into an empty database)
+//        npm run demo -- --force (wipes everything except the super_admin first)
+//
+// Fills the database with a realistic demo learning center:
+// 2 admins, 30 teachers, 60 groups, ~800 students, 6 months of payments,
+// 8 weeks of attendance, weekly homework with grades and a few notifications.
+// Every demo account has the password DEMO_PASSWORD below.
+import bcrypt from "bcryptjs";
+import { initDb } from "../src/lib/db/index.js";
+import { today, currentMonth, shiftMonth } from "../src/lib/dates.js";
+
+const DEMO_PASSWORD = "demo12345";
+const COUNTS = { admins: 2, teachers: 30, groups: 60, students: 800, leftStudents: 40 };
+const MONTHS = 6; // payment history, current month included
+const WEEKS = 8; // attendance + homework history
+
+// Small seeded random generator: the same data on every run.
+let seed = 20261209;
+function rand() {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+}
+const pick = (list) => list[Math.floor(rand() * list.length)];
+const chance = (p) => rand() < p;
+const between = (min, max) => min + Math.floor(rand() * (max - min + 1));
+
+const MALE = ["Aziz", "Bobur", "Doniyor", "Elyor", "Farrux", "Jasur", "Javohir", "Sardor", "Sherzod", "Shoxrux",
+  "Otabek", "Ulug'bek", "Akmal", "Bekzod", "Dilshod", "Islom", "Jamshid", "Kamron", "Mirjalol", "Nodir",
+  "Ravshan", "Sanjar", "Temur", "Umid", "Xurshid", "Abdulloh", "Muhammadali", "Asadbek", "Behruz", "Firdavs"];
+const FEMALE = ["Madina", "Malika", "Dilnoza", "Gulnora", "Nilufar", "Sevara", "Shahnoza", "Zarina", "Kamola", "Mohira",
+  "Nodira", "Feruza", "Laylo", "Munisa", "Durdona", "Sabina", "Gulsanam", "Ozoda", "Rayhona", "Zilola",
+  "Aziza", "Charos", "Diyora", "E'zoza", "Hilola", "Iroda", "Mubina", "Nigora", "Sitora", "Yulduz"];
+const SURNAMES = ["Karimov", "Rahimov", "Yusupov", "Aliyev", "Tursunov", "Ismoilov", "Qodirov", "Nazarov", "Saidov",
+  "Ergashev", "Abdullayev", "Hasanov", "Mirzayev", "Sobirov", "Xolmatov", "Jo'rayev", "Normatov", "Usmonov",
+  "Valiyev", "Zokirov", "Rustamov", "Sharipov", "Toshmatov", "Umarov", "Fayzullayev", "Raximberdiyev", "Olimov",
+  "Qurbonov", "Boboyev", "Haydarov"];
+const STREETS = ["Amir Temur", "Navoiy", "Bobur", "Mustaqillik", "Shota Rustaveli", "Chilonzor", "Yunusobod",
+  "Mirzo Ulug'bek", "Sergeli", "Olmazor"];
+
+// Subject, monthly fee (so'm), homework titles.
+const SUBJECTS = [
+  ["English Beginner", 450000, ["Present Simple", "Vocabulary: family", "Reading: my day", "Write 10 sentences"]],
+  ["English Elementary", 500000, ["Past Simple", "Listening task", "Irregular verbs", "Essay: weekend"]],
+  ["IELTS", 800000, ["Writing Task 1", "Writing Task 2", "Reading test", "Listening section 3"]],
+  ["Rus tili", 400000, ["Падежи", "Чтение текста", "Диктант", "Глаголы движения"]],
+  ["Matematika", 450000, ["Kasrlar", "Tenglamalar", "Foizlar", "Geometriya: uchburchak"]],
+  ["Fizika", 450000, ["Nyuton qonunlari", "Tezlik masalalari", "Elektr toki", "Laboratoriya hisoboti"]],
+  ["Kimyo", 450000, ["Davriy jadval", "Reaksiyalar", "Moddalar massasi", "Test 20 savol"]],
+  ["Dasturlash (Python)", 700000, ["Loops", "Functions", "Lists", "Mini project"]],
+  ["Web dasturlash", 750000, ["HTML forms", "CSS flexbox", "JavaScript DOM", "Landing page"]],
+  ["Koreys tili", 550000, ["Hangul", "So'z yodlash", "Grammatika 1", "Dialog"]],
+  ["Arab tili", 400000, ["Harflar", "O'qish mashqi", "So'zlar", "Yozuv mashqi"]],
+  ["SAT Math", 900000, ["Algebra set", "Practice test", "Word problems", "Data analysis"]],
+];
+const LEVELS = ["A", "B", "C", "D", "E"];
+// [weekdays, start, end]: 1 = Monday ... 7 = Sunday
+const SLOTS = [
+  [[1, 3, 5], "08:30", "10:00"], [[1, 3, 5], "10:00", "11:30"], [[1, 3, 5], "14:00", "15:30"],
+  [[1, 3, 5], "16:00", "17:30"], [[1, 3, 5], "18:00", "19:30"], [[2, 4, 6], "08:30", "10:00"],
+  [[2, 4, 6], "10:00", "11:30"], [[2, 4, 6], "14:00", "15:30"], [[2, 4, 6], "16:00", "17:30"],
+  [[2, 4, 6], "18:00", "19:30"], [[6, 7], "10:00", "12:00"], [[6, 7], "14:00", "16:00"],
+];
+const METHODS = [["cash", 40], ["card", 20], ["click", 18], ["payme", 15], ["transfer", 6], ["other", 1]];
+
+function method() {
+  let n = rand() * 100;
+  for (const [name, weight] of METHODS) {
+    if ((n -= weight) < 0) return name;
+  }
+  return "cash";
+}
+
+const phone = () => `+99890${String(between(1000000, 9999999))}`;
+
+function person() {
+  const male = chance(0.5);
+  const surname = pick(SURNAMES);
+  return male ? `${pick(MALE)} ${surname}` : `${pick(FEMALE)} ${surname.replace(/(ov|ev|yev)$/, "$1a")}`;
+}
+
+function addDays(date, days) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+const weekday = (date) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
+
+// ---------------------------------------------------------------------------
+
+const force = process.argv.includes("--force");
+const db = initDb();
+const others = db.prepare("SELECT COUNT(*) FROM users WHERE role != 'super_admin'").pluck().get();
+if (others > 0 && !force) {
+  console.error(`[demo] The database already has ${others} users. Nothing was changed.`);
+  console.error("[demo] To delete ALL data (except the super_admin) and load the demo, run: npm run demo -- --force");
+  process.exit(1);
+}
+
+const started = Date.now();
+const now = today();
+const month = currentMonth();
+const firstMonth = shiftMonth(month, -(MONTHS - 1));
+const hash = bcrypt.hashSync(DEMO_PASSWORD, 10);
+
+const insertUser = db.prepare(
+  `INSERT INTO users (full_name, phone, username, password_hash, role, birth_date, address, father_phone, mother_phone, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+const insertGroup = db.prepare("INSERT INTO groups (name, teacher_id, monthly_fee, created_at) VALUES (?, ?, ?, ?)");
+const insertSlot = db.prepare("INSERT INTO group_schedules (group_id, weekday, start_time, end_time) VALUES (?, ?, ?, ?)");
+const insertMember = db.prepare("INSERT INTO group_students (group_id, student_id, joined_at) VALUES (?, ?, ?)");
+const insertEvent = db.prepare("INSERT INTO enrollment_events (group_id, student_id, event, event_date) VALUES (?, ?, ?, ?)");
+const insertPayment = db.prepare(
+  `INSERT INTO payments (student_id, group_id, month, amount, status, paid_at, method, note)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+const insertAttendance = db.prepare(
+  "INSERT INTO attendance (group_id, student_id, lesson_date, status) VALUES (?, ?, ?, ?)",
+);
+const insertHomework = db.prepare(
+  "INSERT INTO homeworks (group_id, title, description, due_date, created_at) VALUES (?, ?, ?, ?, ?)",
+);
+const insertGrade = db.prepare(
+  "INSERT INTO grades (group_id, student_id, homework_id, score, comment, graded_at) VALUES (?, ?, ?, ?, ?, ?)",
+);
+const insertNotice = db.prepare(
+  "INSERT OR IGNORE INTO notifications (user_id, kind, ref, data, created_at, read_at) VALUES (?, ?, ?, ?, ?, ?)",
+);
+
+const stats = {};
+
+db.transaction(() => {
+  if (force) {
+    // Children first: payments block deleting users and groups.
+    for (const table of ["notifications", "payments", "grades", "homeworks", "attendance", "enrollment_events",
+      "group_students", "group_schedules", "groups"]) {
+      db.prepare(`DELETE FROM ${table}`).run();
+    }
+    db.prepare("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE role != 'super_admin')").run();
+    db.prepare("DELETE FROM users WHERE role != 'super_admin'").run();
+  }
+
+  const createdAt = `${firstMonth}-01 09:00:00`;
+  const user = (role, username, extra = {}) =>
+    Number(insertUser.run(
+      extra.name ?? person(), phone(), username, hash, role,
+      extra.birth ?? null, extra.address ?? null, extra.father ?? null, extra.mother ?? null, createdAt,
+    ).lastInsertRowid);
+
+  for (let i = 1; i <= COUNTS.admins; i++) user("admin", `admin${i}`);
+  const teachers = [];
+  for (let i = 1; i <= COUNTS.teachers; i++) {
+    teachers.push(user("teacher", `teacher${String(i).padStart(2, "0")}`, { birth: `19${between(75, 99)}-0${between(1, 9)}-1${between(0, 9)}` }));
+  }
+
+  // Groups: each teacher leads two.
+  const groups = [];
+  for (let i = 0; i < COUNTS.groups; i++) {
+    const [subject, fee, homeworks] = SUBJECTS[i % SUBJECTS.length];
+    const name = `${subject} ${LEVELS[Math.floor(i / SUBJECTS.length)]}`;
+    const [days, start, end] = SLOTS[(i * 5) % SLOTS.length];
+    const id = Number(insertGroup.run(name, teachers[i % teachers.length], fee, createdAt).lastInsertRowid);
+    for (const day of days) insertSlot.run(id, day, start, end);
+    groups.push({ id, fee, days, homeworks, members: [] });
+  }
+
+  // Students: most attend one group, every fourth one attends two.
+  const student = (i) => user("student", `student${String(i).padStart(4, "0")}`, {
+    birth: `20${between(5, 14).toString().padStart(2, "0")}-${String(between(1, 12)).padStart(2, "0")}-${String(between(1, 28)).padStart(2, "0")}`,
+    address: `Toshkent, ${pick(STREETS)} ko'chasi, ${between(1, 120)}-uy`,
+    father: chance(0.8) ? phone() : null,
+    mother: chance(0.9) ? phone() : null,
+  });
+  const joinDate = () => `${shiftMonth(month, -between(0, MONTHS - 1))}-${String(between(1, 25)).padStart(2, "0")}`;
+
+  for (let i = 1; i <= COUNTS.students; i++) {
+    const id = student(i);
+    const first = groups[between(0, groups.length - 1)];
+    const chosen = [first];
+    if (i % 4 === 0) {
+      const second = pick(groups);
+      if (second !== first) chosen.push(second);
+    }
+    for (const group of chosen) {
+      let joined = joinDate();
+      if (joined > now) joined = now;
+      insertMember.run(group.id, id, joined);
+      insertEvent.run(group.id, id, "joined", joined);
+      group.members.push({ id, joined });
+    }
+  }
+
+  // Former students (left or graduated): history only, no current group.
+  for (let i = 1; i <= COUNTS.leftStudents; i++) {
+    const id = student(COUNTS.students + i);
+    const group = pick(groups);
+    const joined = `${firstMonth}-${String(between(1, 20)).padStart(2, "0")}`;
+    const leftOn = `${shiftMonth(month, -between(0, MONTHS - 2))}-${String(between(1, 25)).padStart(2, "0")}`;
+    insertEvent.run(group.id, id, "joined", joined);
+    insertEvent.run(group.id, id, chance(0.6) ? "left" : "graduated", leftOn > now ? now : leftOn);
+    db.prepare("UPDATE users SET is_active = 0 WHERE id = ?").run(id);
+    // They paid for the months they studied.
+    for (let m = joined.slice(0, 7); m < leftOn.slice(0, 7); m = shiftMonth(m, 1)) {
+      insertPayment.run(id, group.id, m, group.fee, "paid", `${m}-0${between(1, 9)} 10:00:00`, method(), null);
+    }
+  }
+
+  // Payments: past months are nearly all paid, the current month is half done.
+  // A missing record means debt (same as in the app).
+  const lastPaid = new Map();
+  for (const group of groups) {
+    for (const { id, joined } of group.members) {
+      const lazy = chance(0.08); // these students often owe money
+      for (let m = joined.slice(0, 7); m <= month; m = shiftMonth(m, 1)) {
+        const paidChance = m === month ? 0.7 : lazy ? 0.5 : 0.96;
+        if (!chance(paidChance)) continue;
+        const day = m === month ? Math.min(between(1, 10), Number(now.slice(8, 10))) : between(1, 15);
+        const paidAt = `${m}-${String(day).padStart(2, "0")} ${String(between(9, 19)).padStart(2, "0")}:${String(between(0, 59)).padStart(2, "0")}:00`;
+        const amount = chance(0.05) ? Math.round(group.fee * 0.9) : group.fee;
+        insertPayment.run(id, group.id, m, amount, "paid", paidAt, method(), amount < group.fee ? "Chegirma 10%" : null);
+        lastPaid.set(id, { group: group.id, month: m, amount, paidAt });
+      }
+    }
+  }
+
+  // Attendance and homework for the last WEEKS weeks.
+  const startDay = addDays(now, -WEEKS * 7);
+  for (const group of groups) {
+    let week = 0;
+    for (let d = startDay; d <= now; d = addDays(d, 1)) {
+      if (!group.days.includes(weekday(d))) continue;
+      for (const { id, joined } of group.members) {
+        if (joined > d) continue;
+        const roll = rand();
+        insertAttendance.run(group.id, id, d, roll < 0.84 ? "present" : roll < 0.92 ? "late" : "absent");
+      }
+      // First lesson of each week: new homework, graded by the next lesson.
+      if (weekday(d) === group.days[0]) {
+        const title = group.homeworks[week % group.homeworks.length];
+        week++;
+        const hw = Number(insertHomework.run(group.id, title, null, addDays(d, 2), `${d} 12:00:00`).lastInsertRowid);
+        if (addDays(d, 2) > now) continue;
+        for (const { id, joined } of group.members) {
+          if (joined > d || !chance(0.8)) continue;
+          const score = Math.max(20, Math.min(100, Math.round(72 + (rand() + rand() + rand() - 1.5) * 35)));
+          insertGrade.run(group.id, id, hw, score, null, `${addDays(d, 2)} 18:00:00`);
+        }
+      }
+    }
+  }
+
+  // Notifications: monthly reports for the super admin, "payment received" for students.
+  const superAdmin = db.prepare("SELECT id FROM users WHERE role = 'super_admin' ORDER BY id LIMIT 1").pluck().get();
+  if (superAdmin) {
+    for (let k = 1; k < MONTHS; k++) {
+      const m = shiftMonth(month, -k);
+      insertNotice.run(superAdmin, "monthly_report", m, null, `${shiftMonth(m, 1)}-01 06:00:00`, k > 1 ? `${shiftMonth(m, 1)}-02 09:00:00` : null);
+    }
+  }
+  const groupNames = new Map(db.prepare("SELECT id, name FROM groups").all().map((g) => [g.id, g.name]));
+  for (const [studentId, p] of lastPaid) {
+    const data = JSON.stringify({ month: p.month, group: groupNames.get(p.group), amount: p.amount, method: "cash" });
+    insertNotice.run(studentId, "payment_received", `${p.group}:${p.month}`, data, p.paidAt, chance(0.6) ? p.paidAt : null);
+  }
+
+  for (const table of ["users", "groups", "group_students", "payments", "attendance", "homeworks", "grades", "notifications"]) {
+    stats[table] = db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get();
+  }
+})();
+
+db.pragma("optimize");
+console.log(`[demo] Done in ${((Date.now() - started) / 1000).toFixed(1)}s.`, stats);
+console.log(`[demo] Log in as admin1, teacher01 or student0001 with password "${DEMO_PASSWORD}".`);
+db.close();
