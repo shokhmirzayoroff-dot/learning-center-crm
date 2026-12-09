@@ -1,25 +1,17 @@
 import "server-only";
 import { getDb } from "@/lib/db";
-import { shiftMonth, today } from "@/lib/dates";
+import { pickMonth, shiftMonth } from "@/lib/dates";
+import { toId } from "@/lib/format";
+import { PAYMENT_METHODS } from "@/lib/validation";
+import { isBeforeDue } from "@/lib/due";
 
-// Day of the month by which the month's fee must be paid (PAYMENT_DUE_DAY, default 10).
-// Until then an unpaid month is "pending"; after it, "debt".
-export const PAYMENT_DUE_DAY = Math.min(Math.max(Number.parseInt(process.env.PAYMENT_DUE_DAY, 10) || 10, 1), 28);
-
-// 'YYYY-MM-DD' due date of a month.
-export function dueDate(month) {
-  return `${month}-${String(PAYMENT_DUE_DAY).padStart(2, "0")}`;
-}
-
-// true while an unpaid month is not overdue yet (today is on or before its due date).
-export function isBeforeDue(month) {
-  return today() <= dueDate(month);
-}
+export { PAYMENT_DUE_DAY, dueDate, isBeforeDue } from "@/lib/due";
 
 // One row per student per group for a month.
 // A student without a payment record that month is "pending" until the due date
 // and "debt" after it; the amount defaults to the group's monthly fee.
-// Parameters: (beforeDue 0|1, month).
+// Students who joined the group after that month are left out.
+// Parameters: (beforeDue 0|1, month, month).
 const SHEET_SQL = `
   SELECT u.id AS student_id, u.full_name, u.photo_path, u.phone,
          g.id AS group_id, g.name AS group_name, g.monthly_fee,
@@ -31,9 +23,10 @@ const SHEET_SQL = `
   JOIN groups g ON g.id = gs.group_id
   LEFT JOIN payments p
     ON p.student_id = gs.student_id AND p.group_id = gs.group_id AND p.month = ?
-  WHERE (u.is_active = 1 OR p.id IS NOT NULL)`;
+  WHERE (u.is_active = 1 OR p.id IS NOT NULL)
+    AND (substr(gs.joined_at, 1, 7) <= ? OR p.id IS NOT NULL)`;
 
-const sheetArgs = (month) => [isBeforeDue(month) ? 1 : 0, month];
+const sheetArgs = (month) => [isBeforeDue(month) ? 1 : 0, month, month];
 
 export function paymentSheet({ month, groupId, status, method }) {
   const where = [];
@@ -54,6 +47,21 @@ export function paymentSheet({ month, groupId, status, method }) {
   return getDb()
     .prepare(`SELECT * FROM (${SHEET_SQL})${filter} ORDER BY group_name, full_name`)
     .all(...args);
+}
+
+// The payments page filters from the URL (?month, group, status, method, q),
+// checked, plus the matching rows. Shared by the page and its Excel download.
+export function filteredSheet(params, groups) {
+  const month = pickMonth(params.month);
+  const groupId = groups.some((g) => g.id === toId(params.group)) ? toId(params.group) : null;
+  const status = ["paid", "pending", "debt"].includes(params.status) ? params.status : "";
+  const method = PAYMENT_METHODS.includes(params.method) ? params.method : "";
+  const q = String(params.q ?? "").trim();
+  const needle = q.toLowerCase();
+  const rows = paymentSheet({ month, groupId, status, method }).filter(
+    (r) => !needle || r.full_name.toLowerCase().includes(needle) || (r.phone ?? "").includes(needle),
+  );
+  return { month, groupId, status, method, q, rows };
 }
 
 export function getPayment({ student_id, group_id, month }) {

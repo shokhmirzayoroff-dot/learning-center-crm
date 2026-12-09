@@ -166,6 +166,15 @@ const en = {
     11: "Nov",
     12: "Dec",
   },
+  export: {
+    income: "Income",
+    movement: "Joined-left",
+    excel: "Excel",
+    student: "Student",
+    phone: "Phone",
+    date: "Date",
+    summary: "Summary",
+  },
   weekdays: {
     1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday",
     5: "Friday", 6: "Saturday", 7: "Sunday",
@@ -422,7 +431,10 @@ const en = {
     empty: "No notifications yet.",
     markAllRead: "Mark all as read",
     open: "Open",
-    kinds: { monthly_report: "Monthly report for {month} is ready",
+    kinds: {
+      payment_reminder: "Reminder: {amount} UZS for {group}, {month} is due by {due}.",
+      payment_overdue: "Payment overdue: {amount} UZS for {group}, {month} is not paid yet. Please pay.",
+      monthly_report: "Monthly report for {month} is ready",
       payment_received: "Payment received: {amount} UZS for {group}, {month} ({method}). Thank you!" },
   },
   student: {

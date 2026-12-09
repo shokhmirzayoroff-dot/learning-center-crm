@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/format";
 import { monthlyReport } from "@/lib/reports";
 import { Card, PageHeader } from "@/components/ui";
 import Avatar from "@/components/avatar";
+import Icon from "@/components/icons";
 import MonthFilter from "@/components/month-filter";
 import StatCard from "@/components/stat-card";
 
@@ -42,7 +43,19 @@ export default async function ReportsPage({ searchParams }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader title={t("reports.titleMonth", { month })} />
+      <PageHeader
+        title={t("reports.titleMonth", { month })}
+        action={
+          <a
+            href={`/super-admin/reports/export?month=${month}`}
+            download
+            className="inline-flex items-center gap-1.5 rounded-lg border border-success/40 bg-success-soft px-3 py-2 text-sm font-medium text-success hover:opacity-90"
+          >
+            <Icon name="download" className="h-4 w-4" />
+            {t("export.excel")}
+          </a>
+        }
+      />
       <MonthFilter month={month} label={t("payments.month")} submitLabel={t("dashboard.showMonth")} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
