@@ -1,0 +1,126 @@
+import Link from "next/link";
+import { getT } from "@/i18n";
+import { countUsersByRole } from "@/lib/dashboard";
+import { monthSummary, recentPayments, topDebtors } from "@/lib/payments";
+import { shiftMonth, today, yesterday } from "@/lib/dates";
+import { formatMoney } from "@/lib/format";
+import Avatar from "@/components/avatar";
+import Icon from "@/components/icons";
+import StatCard from "@/components/stat-card";
+import { ActivityFeed, HeroButton, HeroCard, QuickActions, SectionTitle, groupByDay } from "@/components/home";
+
+// Home screen for admins and the super admin: month money card with month switcher,
+// quick actions, key numbers, debtors and the latest payments.
+export default async function StaffHome({ month, basePath, isSuper }) {
+  const t = await getT();
+  const s = monthSummary(month);
+  const debtors = topDebtors(month, 5);
+  const users = countUsersByRole();
+  const expected = s.collected + s.debt_amount;
+  const percent = expected ? Math.round((s.collected / expected) * 100) : 0;
+  const money = (amount) => t("home.money", { amount: formatMoney(amount) });
+
+  const feed = recentPayments(6).map((p) => ({
+    date: p.paid_at, icon: "wallet", tone: "success", title: p.full_name,
+    subtitle: `${p.group_name} · ${p.month}`, value: `+${formatMoney(p.amount)}`, valueTone: "success",
+    meta: p.method ? t(`payments.methods.${p.method}`) : null,
+  }));
+  const days = groupByDay(feed, {
+    today: today(), yesterday: yesterday(), todayLabel: t("home.todayLabel"), yesterdayLabel: t("home.yesterdayLabel"),
+  });
+
+  const monthLink = (delta, label, icon) => (
+    <Link
+      href={`${basePath}?month=${shiftMonth(month, delta)}`}
+      aria-label={label}
+      title={label}
+      className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/25 hover:bg-white/20"
+    >
+      <Icon name={icon} className="h-4 w-4" strokeWidth={2.4} />
+    </Link>
+  );
+
+  return (
+    <div className="space-y-7">
+      <HeroCard>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-sm text-white/75">{t("home.collected", { month })}</div>
+          <div className="flex gap-1.5">
+            {monthLink(-1, t("home.prevMonth"), "chevronLeft")}
+            {monthLink(1, t("home.nextMonth"), "chevronRight")}
+          </div>
+        </div>
+        <div className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{money(s.collected)}</div>
+        <div className="mt-4 max-w-md">
+          <div className="h-2 overflow-hidden rounded-full bg-white/20">
+            <div className="h-full rounded-full bg-gradient-to-r from-teal-300 to-amber-300" style={{ width: `${percent}%` }} />
+          </div>
+          <div className="mt-1.5 flex justify-between gap-3 text-xs text-white/75">
+            <span>{t("home.collectedShare", { percent })}</span>
+            <span>{t("home.debtLine", { amount: formatMoney(s.debt_amount), count: s.debt_count })}</span>
+          </div>
+        </div>
+        <div className="mt-5">
+          <HeroButton href={`/admin/payments?month=${month}`}>{t("nav.payments")}</HeroButton>
+        </div>
+      </HeroCard>
+
+      <QuickActions
+        items={[
+          { href: "/admin/users/new", label: t("users.new"), icon: "userPlus", tone: "primary" },
+          { href: "/admin/groups/new", label: t("groups.new"), icon: "plus", tone: "secondary" },
+          { href: `/admin/payments?month=${month}`, label: t("nav.payments"), icon: "wallet", tone: "success" },
+          { href: `/admin/payments?month=${month}&status=debt`, label: t("home.debtors"), icon: "alert", tone: "danger" },
+          isSuper
+            ? { href: "/super-admin/reports", label: t("nav.reports"), icon: "report", tone: "accent" }
+            : { href: "/admin/groups", label: t("nav.groups"), icon: "groups", tone: "accent" },
+        ]}
+      />
+
+      <section className="min-w-0 space-y-3">
+        <SectionTitle title={t("home.stats")} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatCard label={t("dashboard.students")} value={s.students} />
+          <StatCard tone="accent" label={t("dashboard.activeGroups")} value={s.activeGroups} />
+          <StatCard tone="secondary" label={t("dashboard.teachers")} value={users.teacher ?? 0} />
+          {isSuper ? (
+            <StatCard tone="primary" label={t("dashboard.admins")} value={users.admin ?? 0} />
+          ) : (
+            <StatCard tone="danger" label={t("dashboard.debtorsMonth", { month })} value={s.debt_count} />
+          )}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-4">
+        <section className="min-w-0 space-y-3">
+          <SectionTitle
+            title={t("dashboard.topDebtors")}
+            href={`/admin/payments?month=${month}&status=debt`}
+            moreLabel={t("home.all")}
+          />
+          {debtors.length === 0 ? (
+            <p className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">{t("dashboard.noDebtors")}</p>
+          ) : (
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+              {debtors.map((d) => (
+                <li key={`${d.student_id}-${d.group_id}`} className="flex items-center gap-3 px-4 py-3">
+                  <Avatar user={{ id: d.student_id, full_name: d.full_name, photo_path: d.photo_path }} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{d.full_name}</div>
+                    <div className="truncate text-sm text-muted">{d.group_name}{d.phone && ` · ${d.phone}`}</div>
+                  </div>
+                  <span className="shrink-0 font-semibold text-danger">−{formatMoney(d.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="min-w-0 space-y-3">
+          <SectionTitle title={t("home.recentPayments")} href="/admin/payments" moreLabel={t("home.all")} />
+          <ActivityFeed days={days} empty={t("home.noRecentPayments")} />
+        </section>
+      </div>
+    </div>
+  );
+}

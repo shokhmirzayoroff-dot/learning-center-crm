@@ -6,6 +6,10 @@ import InstallApp from "@/components/install-app";
 import PhotoForm from "@/components/photo-form";
 import ProfileFields from "@/components/profile-fields";
 import { Card, Field, PageHeader, inputClass } from "@/components/ui";
+import LanguageSwitcher from "@/components/language-switcher";
+import ThemeToggle from "@/components/theme-toggle";
+import Icon from "@/components/icons";
+import { logout } from "../../login/actions";
 import { changeMyPassword, removeMyPhoto, updateMyProfile, uploadMyPhoto } from "./actions";
 
 export async function generateMetadata() {
@@ -21,6 +25,24 @@ export default async function ProfilePage() {
   return (
     <div className="max-w-3xl space-y-4">
       <PageHeader title={t("profile.title")} />
+
+      {/* Phones: language, theme and log out live here (the wide-screen header has them). */}
+      <div className="md:hidden">
+        <Card title={t("home.appSettings")} tone="primary">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
+            <form action={logout}>
+              <button type="submit" className="flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm text-danger hover:bg-danger-soft">
+                <Icon name="logout" className="h-4 w-4" />
+                {t("nav.logout")}
+              </button>
+            </form>
+          </div>
+        </Card>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-[1fr_16rem]">
         <Card title={t("profile.photo")} tone="secondary">
