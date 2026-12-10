@@ -185,13 +185,17 @@ Common problems:
 | PowerShell: `running scripts is disabled on this system` | Run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use *Command Prompt* (`cmd`) instead. |
 | `Port 3000 is already in use` | Another server is running: close that terminal, or start on another port with `npm run dev -- -p 3001`. |
 | Login says wrong password after editing `.env.local` | The super admin is created only once. Delete the `data` folder (this deletes all data) and start again. |
+| On a phone (same Wi-Fi), every button reloads the page and jumps to the top | Open the computer's `192.168.x.x` / `10.x.x.x` address, not a name. Other addresses must be added to `allowedDevOrigins` in `next.config.mjs` (then restart `npm run dev`). |
 
 ## Install as an app (PWA)
 
 On the deployed HTTPS site (or `http://localhost` with `npm start`):
 
 - **Android (Chrome):** menu → *Install app*, or the button on the Profile page.
-- **iPhone / iPad (Safari):** Share → *Add to Home Screen*.
+- **iPhone / iPad (Safari):** Share → *Add to Home Screen*. In a normal Safari
+  tab, Safari's own address bar grows and shrinks while scrolling and moves the
+  bottom tab bar with it; opened from the home screen, there is no Safari bar and
+  the tab bar stays still.
 - **Desktop (Chrome / Edge):** the install icon in the address bar, or the Profile page button.
 
 The app opens in its own window. Files: `src/app/manifest.js`
