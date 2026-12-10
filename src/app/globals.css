@@ -98,6 +98,22 @@ body {
   overscroll-behavior: none;
 }
 
+/* iPhone Safari draws date/month/time inputs wider than their box (they then cover
+   the button next to them) and collapses empty ones. Keep them inside their box. */
+input[type="date"],
+input[type="month"],
+input[type="time"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.625rem;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     Arial, sans-serif;

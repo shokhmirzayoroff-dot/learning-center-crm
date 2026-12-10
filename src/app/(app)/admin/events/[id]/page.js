@@ -55,7 +55,7 @@ export default async function EditEventPage({ params, searchParams }) {
       </Card>
 
       <Card tone="primary" title={t("events.edit")}>
-        <ActionForm action={saveEventAction} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
+        <ActionForm draft={`event-${event.id}`} action={saveEventAction} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
           <input type="hidden" name="id" value={event.id} />
           <EventFields t={t} event={event} />
         </ActionForm>

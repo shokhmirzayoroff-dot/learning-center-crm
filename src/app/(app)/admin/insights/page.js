@@ -89,7 +89,7 @@ function AttendanceTab({ t, month }) {
         <StatCard tone="secondary" label={t("insights.lessons")} value={r.lessons} />
         <StatCard tone="danger" label={t("insights.lowGroups")} value={low} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="grid gap-4 lg:grid-cols-[3fr_2fr] [&>*]:min-w-0">
         <Card tone="secondary" title={t("insights.byGroup")}>
           {r.groups.length === 0 ? (
             <p className="text-sm text-muted">{t("insights.noData")}</p>

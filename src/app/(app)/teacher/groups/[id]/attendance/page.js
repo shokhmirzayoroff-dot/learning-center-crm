@@ -34,12 +34,12 @@ export default async function AttendancePage({ params, searchParams }) {
   const base = `/teacher/groups/${group.id}/attendance`;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_16rem] [&>*]:min-w-0">
       <div className="space-y-4">
         <Card tone="primary">
           {/* GET form: the date lives in the URL. */}
           <form className="flex flex-wrap items-end gap-2">
-            <label className="text-sm font-medium text-fg">
+            <label className="min-w-0 flex-1 basis-40 text-sm font-medium text-fg">
               {t("teacher.attendance.date")}
               <input type="date" name="date" defaultValue={date} max={today()} className={`${inputClass} mt-1`} />
             </label>
@@ -72,7 +72,7 @@ export default async function AttendancePage({ params, searchParams }) {
             <p className="text-sm text-muted">{t("teacher.addStudentsFirst")}</p>
           ) : (
             // key: another date gives a fresh form with that date's saved values.
-            <ActionForm key={date} action={saveGroupAttendance} submitLabel={t("teacher.attendance.save")} pendingLabel={t("common.saving")}>
+            <ActionForm key={date} draft={`attendance-${group.id}-${date}`} action={saveGroupAttendance} submitLabel={t("teacher.attendance.save")} pendingLabel={t("common.saving")}>
               <input type="hidden" name="group_id" value={group.id} />
               <input type="hidden" name="date" value={date} />
               <div className="mb-3 grid gap-3 rounded-xl bg-secondary-soft/50 p-3 sm:grid-cols-2">

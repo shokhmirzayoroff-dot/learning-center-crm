@@ -26,7 +26,7 @@ export default async function TeacherRatingPage({ params, searchParams }) {
   const bonuses = groupBonuses(group.id);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_22rem] [&>*]:min-w-0">
       <div className="space-y-4">
         <MonthFilter month={month} label={t("payments.month")} submitLabel={t("dashboard.showMonth")} />
         <Card tone="secondary" title={t("rating.groupTitle", { month })}>
