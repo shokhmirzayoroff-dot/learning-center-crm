@@ -4,7 +4,7 @@ import { getT } from "@/i18n";
 import { MIN_QUERY, search } from "@/lib/search";
 import { STAFF_ROLES } from "@/lib/permissions";
 import { PAYMENT_METHODS } from "@/lib/validation";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, cut } from "@/lib/format";
 import Avatar from "@/components/avatar";
 import Icon from "@/components/icons";
 import SearchBox from "@/components/search-box";
@@ -57,7 +57,7 @@ const PAID = { paid: "bg-success-soft text-success", partial: "bg-secondary-soft
 export default async function SearchPage({ searchParams }) {
   const user = await requireUser();
   const t = await getT();
-  const q = String((await searchParams).q ?? "").slice(0, 80);
+  const q = cut((await searchParams).q, 80);
   const needle = q.trim().toLowerCase();
   // Day and payment-method names in the current language, so "Dushanba" or "Naqd" work too.
   const weekdays = needle.length >= MIN_QUERY ? [1, 2, 3, 4, 5, 6, 7].filter((d) => t(`weekdays.${d}`).toLowerCase().includes(needle)) : [];

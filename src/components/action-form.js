@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { clientText } from "@/i18n/client-texts";
 
 // Typed-in values of a form with a `draft` key are kept in sessionStorage until the
 // form is saved. On phones, opening the camera / photo library / file picker can make
@@ -59,6 +60,7 @@ export default function ActionForm({
   pendingLabel,
   resetOnSuccess = false,
   draft,
+  confirm,
   className = "space-y-4",
   buttonClassName = "rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-60",
   children,
@@ -77,12 +79,23 @@ export default function ActionForm({
 
   function onSubmit(event) {
     event.preventDefault();
+    // `confirm`: ask first (the phone's own dialog), for steps that are hard to undo.
+    if (confirm && !window.confirm(confirm)) return;
     // Include the clicked submit button (name/value), e.g. status=paid.
     const formData = new FormData(event.currentTarget, event.nativeEvent.submitter);
     // Cleared now, because an action that redirects never returns here.
     if (draft) clearDraft(draft);
     startTransition(async () => {
-      const next = (await action(formData)) ?? {};
+      let next;
+      try {
+        next = (await action(formData)) ?? {};
+      } catch (error) {
+        // Redirects and other Next.js signals must go on.
+        if (typeof error?.digest === "string" && error.digest.startsWith("NEXT_")) throw error;
+        // Weak phone signal / offline: keep the page and the typed values, say what happened.
+        if (!navigator.onLine || error instanceof TypeError) next = { error: clientText("offline") };
+        else throw error;
+      }
       setResult(next);
       if (next.error) {
         if (draft && formRef.current) writeDraft(formRef.current, draft);

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getLocale, getT } from "@/i18n";
-import { toId } from "@/lib/format";
+import { toId, cut } from "@/lib/format";
 import { DELETED_DAYS, NOTE_SORTS, getFolder, listFolders, listNotes, tidyNotes } from "@/lib/notes";
 import ActionForm from "@/components/action-form";
 import Icon from "@/components/icons";
@@ -36,7 +36,7 @@ export default async function NotesFolderPage({ params, searchParams }) {
   const locale = await getLocale();
   const view = await load((await params).key, user.id, t);
   if (!view) notFound();
-  const q = String((await searchParams).q ?? "").trim().slice(0, 100);
+  const q = cut(String((await searchParams).q ?? "").trim(), 100);
   const saved = (await cookies()).get("notes_sort")?.value;
   const sort = NOTE_SORTS.includes(saved) ? saved : "edited";
   tidyNotes(user.id);

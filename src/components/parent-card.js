@@ -45,7 +45,7 @@ export default function ParentCard({ t, user }) {
                 <StatusBadge active={p.is_active} labels={{ active: t("common.active"), inactive: t("common.inactive") }} />
               </div>
               <div className="mt-2">
-                <ActionForm action={parentPasswordAction} submitLabel={t("parents.newPassword")} pendingLabel={t("common.saving")}>
+                <ActionForm action={parentPasswordAction} confirm={t("common.confirmAction")} submitLabel={t("parents.newPassword")} pendingLabel={t("common.saving")}>
                   <input type="hidden" name="id" value={p.id} />
                 </ActionForm>
               </div>

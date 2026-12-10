@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { AUDIT_GROUPS, auditActors, listAudit } from "@/lib/audit";
 import { isValidDate, localDateTime } from "@/lib/dates";
-import { formatMoney, toId } from "@/lib/format";
+import { formatMoney, toId, cut } from "@/lib/format";
 import { paginate } from "@/lib/paging";
 import Pager, { pagerLabels } from "@/components/pager";
 import { PageHeader, inputClass } from "@/components/ui";
@@ -53,7 +53,7 @@ export default async function AuditPage({ searchParams }) {
     group: AUDIT_GROUPS[params.group] ? params.group : "",
     from: isValidDate(params.from) ? params.from : "",
     to: isValidDate(params.to) ? params.to : "",
-    q: String(params.q ?? "").trim().slice(0, 100),
+    q: cut(String(params.q ?? "").trim(), 100),
   };
   const paging = paginate(listAudit(filters), params.page, 50);
   const actors = auditActors();
