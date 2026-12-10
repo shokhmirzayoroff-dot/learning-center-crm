@@ -71,7 +71,7 @@ export default async function StudentPaymentsPage({ searchParams }) {
           <h2 className="font-semibold">{t("claims.title")}</h2>
           <div className="rounded-2xl bg-gradient-to-br from-primary-soft via-surface to-secondary-soft p-4 ring-1 ring-line">
             <p className="mb-3 text-sm text-muted">{t("claims.intro")}</p>
-            <ActionForm action={sendClaimAction} submitLabel={t("claims.send")} pendingLabel={t("claims.sending")} resetOnSuccess>
+            <ActionForm draft={`claim-${student.id}`} action={sendClaimAction} submitLabel={t("claims.send")} pendingLabel={t("claims.sending")} resetOnSuccess>
               {isParent && <input type="hidden" name="student_id" value={student.id} />}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t("payments.group")} htmlFor="claim_group">

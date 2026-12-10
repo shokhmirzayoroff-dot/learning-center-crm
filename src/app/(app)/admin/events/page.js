@@ -69,7 +69,7 @@ export default async function EventsPage({ searchParams }) {
       )}
 
       <Card tone="accent" title={t("events.new")}>
-        <ActionForm action={saveEventAction} submitLabel={t("events.create")} pendingLabel={t("common.saving")}>
+        <ActionForm draft="event-new" action={saveEventAction} submitLabel={t("events.create")} pendingLabel={t("common.saving")}>
           <EventFields t={t} />
         </ActionForm>
       </Card>

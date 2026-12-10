@@ -39,11 +39,14 @@ export default async function TeacherGroupStudentsPage({ params }) {
       ) : (
         <ul className="divide-y divide-line">
           {students.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-3 py-2">
+            // Phones: name + phone on top, remove controls below; wide screens: one row.
+            <li key={s.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <Avatar user={s} size="sm" />
-                <span className={s.is_active ? "" : "text-muted/60 line-through"}>{s.full_name}</span>
-                {s.phone && <span className="ml-2 text-sm text-muted">{s.phone}</span>}
+                <div className="min-w-0">
+                  <div className={`truncate ${s.is_active ? "" : "text-muted/60 line-through"}`}>{s.full_name}</div>
+                  {s.phone && <div className="truncate text-sm text-muted">{s.phone}</div>}
+                </div>
               </div>
               <RemoveStudentForm action={removeGroupStudent} groupId={group.id} studentId={s.id} t={t} />
             </li>

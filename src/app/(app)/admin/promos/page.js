@@ -57,7 +57,7 @@ export default async function PromosPage({ searchParams }) {
       )}
 
       <Card tone="accent" title={t("promos.new")}>
-        <ActionForm action={savePromoAction} submitLabel={t("promos.create")} pendingLabel={t("common.saving")}>
+        <ActionForm draft="promo-new" action={savePromoAction} submitLabel={t("promos.create")} pendingLabel={t("common.saving")}>
           <PromoFields t={t} groups={groups} />
         </ActionForm>
       </Card>

@@ -20,7 +20,7 @@ export default async function HomeworksPage({ params }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title={t("teacher.homeworks.new")} tone="primary">
-        <ActionForm action={createHomework} submitLabel={t("common.add")} pendingLabel={t("common.saving")} resetOnSuccess>
+        <ActionForm draft={`homework-new-${group.id}`} action={createHomework} submitLabel={t("common.add")} pendingLabel={t("common.saving")} resetOnSuccess>
           <input type="hidden" name="group_id" value={group.id} />
           <HomeworkFields t={t} />
         </ActionForm>

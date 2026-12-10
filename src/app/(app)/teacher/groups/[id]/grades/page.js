@@ -23,7 +23,7 @@ export default async function GradesPage({ params }) {
   const grades = listGrades(group.id);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+    <div className="grid gap-4 lg:grid-cols-[22rem_1fr] [&>*]:min-w-0">
       <Card title={t("teacher.grades.new")} tone="accent">
         {students.length === 0 ? (
           <p className="text-sm text-muted">{t("teacher.addStudentsFirst")}</p>

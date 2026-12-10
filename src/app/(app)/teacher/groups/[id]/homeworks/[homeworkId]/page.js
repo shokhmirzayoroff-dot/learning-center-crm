@@ -29,7 +29,7 @@ export default async function EditHomeworkPage({ params }) {
   return (
     <div className="max-w-lg space-y-4">
       <Card title={t("teacher.homeworks.edit")} tone="primary">
-        <ActionForm action={updateHomework} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
+        <ActionForm draft={`homework-${homework.id}`} action={updateHomework} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
           {hidden}
           <HomeworkFields t={t} homework={homework} />
         </ActionForm>

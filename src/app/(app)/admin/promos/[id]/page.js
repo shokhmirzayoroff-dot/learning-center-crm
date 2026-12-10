@@ -28,7 +28,7 @@ export default async function EditPromoPage({ params }) {
       <PageHeader title={t("promos.edit")} back={{ href: "/admin/promos", label: t("promos.title") }} />
       <PromoBanner promo={{ ...promo, schedule: promo.group_id ? getGroupSchedule(promo.group_id) : [] }} labels={promoLabels(t)} />
       <Card tone="primary">
-        <ActionForm action={savePromoAction} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
+        <ActionForm draft={`promo-${promo.id}`} action={savePromoAction} submitLabel={t("common.save")} pendingLabel={t("common.saving")}>
           <input type="hidden" name="id" value={promo.id} />
           <PromoFields t={t} promo={promo} groups={listGroups()} />
         </ActionForm>
