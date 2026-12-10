@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getDb } from "@/lib/db";
 import { detectType } from "@/lib/photos";
+import { cut } from "@/lib/format";
 
 // Personal notes (like a phone's notes app). Every function takes the owner's
 // id and only ever touches that user's rows: notes are private.
@@ -167,7 +168,7 @@ export function saveNote(userId, id, html) {
       `UPDATE notes SET body_html = ?, body_text = ?, title = ?, preview = ?, has_image = ?, updated_at = datetime('now')
        WHERE id = ? AND user_id = ? AND deleted_at IS NULL AND body_html != ?`,
     )
-    .run(clean, text, title.slice(0, 120), preview.slice(0, 160), hasImage, id, userId, clean).changes;
+    .run(clean, text, cut(title, 120), cut(preview, 160), hasImage, id, userId, clean).changes;
   if (changed) forgetUnusedImages(userId, id, clean);
   return changed > 0;
 }

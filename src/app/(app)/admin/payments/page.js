@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/format";
 import { PAYMENT_METHODS } from "@/lib/validation";
 import { PageHeader, inputClass } from "@/components/ui";
 import ActionForm from "@/components/action-form";
+import ConfirmButton from "@/components/confirm-button";
 import Avatar from "@/components/avatar";
 import Icon from "@/components/icons";
 import MonthFilter from "@/components/month-filter";
@@ -165,9 +166,15 @@ export default async function PaymentsPage({ searchParams }) {
                     <button name="status" value="partial" title={t("payments.partialHint")} className="rounded-lg border border-secondary px-3 py-2 text-sm font-medium text-secondary hover:bg-secondary-soft">
                       {t("payments.markPartial")}
                     </button>
-                    <button name="status" value="debt" className="rounded-lg border border-danger px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
+                    {/* Turning a saved payment back into a debt asks first; an empty row does not. */}
+                    <ConfirmButton
+                      name="status"
+                      value="debt"
+                      message={r.payment_id && (r.status === "paid" || r.status === "partial") ? t("common.confirmAction") : undefined}
+                      className="rounded-lg border border-danger px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                    >
                       {t("payments.markDebt")}
-                    </button>
+                    </ConfirmButton>
                   </div>
                 </div>
               </ActionForm>

@@ -7,6 +7,7 @@ import { detectType, MAX_PHOTO_BYTES } from "@/lib/photos";
 import { localDateTime, today } from "@/lib/dates";
 import { createLead } from "@/lib/leads";
 import { getGroupSchedule } from "@/lib/groups";
+import { cut } from "@/lib/format";
 
 // Banners (promos) and events / free lessons: made by staff, shown on student
 // and parent homes, events also on the public site.
@@ -147,7 +148,7 @@ export function addInterest(promo, user) {
         status: "new",
         trial_date: null,
         group_id: promo.group_id,
-        note: `@${contact.username}: ${promo.title}`.slice(0, 500),
+        note: cut(`@${contact.username}: ${promo.title}`, 500),
       },
       null,
     );
@@ -258,7 +259,7 @@ export function publicSignup(event, { full_name, phone }) {
         full_name, phone, course: event.title, source: "website",
         status: event.kind === "free_lesson" ? "trial" : "new",
         trial_date: event.kind === "free_lesson" ? event.starts_at.slice(0, 10) : null,
-        group_id: null, note: event.title.slice(0, 500),
+        group_id: null, note: cut(event.title, 500),
       },
       null,
     );

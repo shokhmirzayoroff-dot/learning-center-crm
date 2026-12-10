@@ -15,17 +15,18 @@ export default async function StudentLayout({ children }) {
         {kids.map((kid) => {
           const active = kid.id === student.id;
           return (
-            <form key={kid.id} action={chooseChildAction} className="shrink-0 snap-start">
+            <form key={kid.id} action={chooseChildAction} className="min-w-0 max-w-[85%] shrink-0 snap-start">
               <input type="hidden" name="child_id" value={kid.id} />
               <button
                 type="submit"
                 aria-current={active ? "true" : undefined}
-                className={`flex items-center gap-2 rounded-full py-1 pr-4 pl-1 text-sm font-medium ring-1 transition ${
+                className={`flex max-w-full items-center gap-2 rounded-full py-1 pr-4 pl-1 text-sm font-medium ring-1 transition ${
                   active ? "bg-primary text-on-primary ring-primary" : "bg-surface text-fg ring-line hover:bg-soft"
                 }`}
               >
                 <Avatar user={kid} size="sm" />
-                {kid.full_name}
+                {/* A very long name is cut with "…" instead of running off the screen. */}
+                <span className="truncate">{kid.full_name}</span>
               </button>
             </form>
           );

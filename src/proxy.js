@@ -11,7 +11,10 @@ export function proxy(request) {
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
 
-  if (isProtected && !request.cookies.has("session")) {
+  // Server Action calls (forms) are left to requireUser() inside the action: its
+  // redirect to /login is understood by the page, a redirect from here is not
+  // (the form would fail with "unexpected response" when the session has ended).
+  if (isProtected && !request.cookies.has("session") && !request.headers.has("next-action")) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return NextResponse.next();

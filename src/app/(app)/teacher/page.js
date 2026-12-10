@@ -96,7 +96,7 @@ export default async function TeacherPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-medium">{g.name}</span>
-                    <span className="text-sm font-medium text-primary">{t("teacher.open")} →</span>
+                    <span className="shrink-0 whitespace-nowrap text-sm font-medium text-primary">{t("teacher.open")} →</span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2 text-xs">
                     <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">

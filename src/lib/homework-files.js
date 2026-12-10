@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { detectType } from "@/lib/photos";
+import { cut } from "@/lib/format";
 
 // Files teachers attach to homeworks: PDF, pictures and Office documents, up to 5 MB.
 const DIR = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.UPLOADS_DIR || "data/uploads", "homeworks");
@@ -36,7 +37,7 @@ export async function readHomeworkFile(file) {
   const buf = Buffer.from(await file.arrayBuffer());
   const ext = fileType(buf, file.name ?? "");
   if (!ext) return { errorKey: "teacher.errors.fileType" };
-  const name = path.basename(String(file.name || `file.${ext}`)).slice(0, 120);
+  const name = cut(path.basename(String(file.name || `file.${ext}`)), 120);
   return { buf, ext, name };
 }
 

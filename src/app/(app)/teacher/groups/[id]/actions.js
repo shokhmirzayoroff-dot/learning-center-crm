@@ -21,7 +21,7 @@ import { isValidDate, today, yesterday } from "@/lib/dates";
 import { notify } from "@/lib/notifications";
 import { readBonusForm, readGradeForm, readHomeworkForm } from "@/lib/validation";
 import { addBonus } from "@/lib/points";
-import { toId } from "@/lib/format";
+import { toId, cut } from "@/lib/format";
 import { audit } from "@/lib/audit";
 
 // Every action re-checks that the group belongs to the logged-in teacher.
@@ -66,8 +66,8 @@ export async function saveGroupAttendance(formData) {
     status: String(formData.get(`status_${s.id}`) ?? ""),
   }));
   if (marks.some((m) => !STATUSES.includes(m.status))) return { error: t("teacher.errors.status") };
-  const topic = String(formData.get("topic") ?? "").trim().slice(0, 200) || null;
-  const notes = String(formData.get("notes") ?? "").trim().slice(0, 2000) || null;
+  const topic = cut(String(formData.get("topic") ?? "").trim(), 200) || null;
+  const notes = cut(String(formData.get("notes") ?? "").trim(), 2000) || null;
 
   saveAttendance(group.id, date, marks);
   saveLesson(group.id, date, topic, notes);

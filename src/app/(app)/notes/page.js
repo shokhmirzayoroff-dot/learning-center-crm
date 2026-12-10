@@ -9,6 +9,7 @@ import { ComposeBar, NoteSections } from "@/components/notes/sections";
 import Sheet from "@/components/notes/sheet";
 import { createFolderAction } from "./actions";
 import { noteSections, rowLabels } from "./view";
+import { cut } from "@/lib/format";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -21,7 +22,7 @@ export default async function NotesPage({ searchParams }) {
   const user = await requireUser();
   const t = await getT();
   const locale = await getLocale();
-  const q = String((await searchParams).q ?? "").trim().slice(0, 100);
+  const q = cut(String((await searchParams).q ?? "").trim(), 100);
   tidyNotes(user.id);
   const folders = listFolders(user.id);
   const counts = folderCounts(user.id);

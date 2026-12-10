@@ -24,13 +24,14 @@ export function Field({ label, hint, htmlFor, children }) {
 export function PageHeader({ title, back, action }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
+      {/* A long title wraps under the back link instead of squeezing it into a narrow column. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         {back && (
-          <Link href={back.href} className="text-sm text-muted hover:text-fg">
+          <Link href={back.href} className="shrink-0 whitespace-nowrap text-sm text-muted hover:text-fg">
             ← {back.label}
           </Link>
         )}
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <h1 className="min-w-0 break-words text-xl font-semibold">{title}</h1>
       </div>
       {action}
     </div>
