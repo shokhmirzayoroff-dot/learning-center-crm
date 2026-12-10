@@ -51,7 +51,7 @@ export default async function GroupsPage() {
                     {g.end_date && g.end_date < now && <span className="rounded-full bg-soft px-2 py-0.5 font-medium">{t("groups.finished")}</span>}
                   </div>
                 )}
-                {g.capacity && g.student_count >= g.capacity && (
+                {g.capacity > 0 && g.student_count >= g.capacity && (
                   <span className="mt-1 inline-block rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">{t("groups.fullBadge")}</span>
                 )}
                 <div className="mt-2 text-xs text-muted">

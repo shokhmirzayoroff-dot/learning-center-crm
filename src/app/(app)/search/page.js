@@ -114,6 +114,7 @@ export default async function SearchPage({ searchParams }) {
     : kind === "staff"
       ? [
           ["students", r.students, (u) => userRow(u, `/admin/users/${u.id}`, u.group_names ?? t("roles.student"))],
+          ["parents", r.parents, (u) => userRow(u, `/admin/users/${u.id}`)],
           ["staff", r.staff, (u) => userRow(u, `/admin/users/${u.id}`)],
           ["groups", r.groups, null],
           ["payments", r.payments, (pm, i) => paymentRow(pm, i, `/admin/payments?month=${pm.month}&group=${pm.group_id}`)],

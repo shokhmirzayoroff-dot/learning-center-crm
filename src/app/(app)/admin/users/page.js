@@ -8,6 +8,7 @@ import { ButtonLink, PageHeader, StatusBadge, inputClass } from "@/components/ui
 import Avatar from "@/components/avatar";
 import Pager, { pagerLabels } from "@/components/pager";
 import { paginate } from "@/lib/paging";
+import GetForm from "@/components/get-form";
 
 const ROLE_BADGE = {
   admin: "bg-primary-soft text-primary",
@@ -48,7 +49,7 @@ export default async function UsersPage({ searchParams }) {
       />
 
       {/* Plain GET form: filters live in the URL, so they survive reloads and can be shared. */}
-      <form className="mb-4 grid gap-2 rounded-xl bg-primary-soft/60 p-3 ring-1 ring-primary/20 sm:grid-cols-[1fr_auto_auto_auto]">
+      <GetForm className="mb-4 grid gap-2 rounded-xl bg-primary-soft/60 p-3 ring-1 ring-primary/20 sm:grid-cols-[1fr_auto_auto_auto]">
         <input name="q" defaultValue={q} placeholder={t("users.searchPlaceholder")} aria-label={t("common.search")} className={inputClass} />
         <select name="role" defaultValue={role} aria-label={t("users.role")} className={inputClass}>
           <option value="">{t("users.role")}: {t("common.all")}</option>
@@ -65,7 +66,7 @@ export default async function UsersPage({ searchParams }) {
         <button type="submit" className="rounded-lg border border-line-strong bg-surface px-4 py-2 hover:bg-soft">
           {t("common.search")}
         </button>
-      </form>
+      </GetForm>
 
       {paging.total === 0 ? (
         <p className="text-sm text-muted">{t("users.empty")}</p>
@@ -84,7 +85,7 @@ export default async function UsersPage({ searchParams }) {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-sm">
-                  {u.is_active && missingDetails(u).length > 0 && (
+                  {!!u.is_active && missingDetails(u).length > 0 && (
                     <span className="hidden rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger sm:inline">{t("users.incomplete")}</span>
                   )}
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_BADGE[u.role]}`}>{t(`roles.${u.role}`)}</span>

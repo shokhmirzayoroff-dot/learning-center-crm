@@ -93,7 +93,10 @@ export default function ActionForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} onInput={draft ? onChange : undefined} onChange={draft ? onChange : undefined} className={className}>
+    // `action` is set too, so the form still saves (with a normal page load) if the
+    // page's scripts never started, e.g. a phone that opened the dev server by an address
+    // Next.js blocks. With scripts running, onSubmit handles it and nothing reloads.
+    <form ref={formRef} action={action} onSubmit={onSubmit} onInput={draft ? onChange : undefined} onChange={draft ? onChange : undefined} className={className}>
       {children}
       {result.error && (
         <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">

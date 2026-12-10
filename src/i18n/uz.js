@@ -115,6 +115,7 @@ const uz = {
     soonAdmin: "To'lovlarni \"To'lovlar\" sahifasida belgilang.",
   },
   common: {
+    confirmAction: "Rostdan ham shu amalni bajarasizmi?",
     pages: "Sahifalar",
     prevPage: "Oldingi sahifa",
     nextPage: "Keyingi sahifa",
@@ -1093,6 +1094,7 @@ const uz = {
     hint: "Kamida 2 ta harf yozing.",
     noResults: "\"{q}\" bo'yicha hech narsa topilmadi.",
     students: "O'quvchilar",
+    parents: "Ota-onalar",
     staff: "Xodimlar",
     groups: "Guruhlar",
     lessons: "Dars kunlari",
@@ -1269,6 +1271,9 @@ const uz = {
     grades: "Baholar",
     payments: "To'lovlar tarixi",
     noPayments: "Hali to'lov yozuvlari yo'q.",
+  },
+  dev: {
+    scriptsBlocked: "Sahifa skriptlari yuklanmadi: tugmalar sahifani qayta yuklaydi. Kompyuterda serverni to'xtatib, \"npm run dev\" ni qayta ishga tushiring (yangi kod bilan).",
   },
 };
 

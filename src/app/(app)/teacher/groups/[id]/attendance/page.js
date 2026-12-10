@@ -6,6 +6,7 @@ import ActionForm from "@/components/action-form";
 import { Card, Field, inputClass } from "@/components/ui";
 import Avatar from "@/components/avatar";
 import { saveGroupAttendance } from "../actions";
+import GetForm from "@/components/get-form";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -38,7 +39,7 @@ export default async function AttendancePage({ params, searchParams }) {
       <div className="space-y-4">
         <Card tone="primary">
           {/* GET form: the date lives in the URL. */}
-          <form className="flex flex-wrap items-end gap-2">
+          <GetForm className="flex flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1 basis-40 text-sm font-medium text-fg">
               {t("teacher.attendance.date")}
               <input type="date" name="date" defaultValue={date} max={today()} className={`${inputClass} mt-1`} />
@@ -46,7 +47,7 @@ export default async function AttendancePage({ params, searchParams }) {
             <button type="submit" className="rounded-lg border border-primary/30 bg-surface px-4 py-2 font-medium text-primary hover:bg-primary-soft">
               {t("teacher.attendance.show")}
             </button>
-          </form>
+          </GetForm>
         </Card>
 
         <Card>

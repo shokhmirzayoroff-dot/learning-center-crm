@@ -11,6 +11,7 @@ import { Card, Field, PageHeader, inputClass, removeButton, smallButton } from "
 import Avatar from "@/components/avatar";
 import RemoveStudentForm from "@/components/remove-student-form";
 import GroupFields from "../group-fields";
+import ConfirmButton from "@/components/confirm-button";
 import {
   addScheduleItem,
   addStudentToGroup,
@@ -80,7 +81,7 @@ export default async function EditGroupPage({ params, searchParams }) {
                   <form action={removeScheduleItem}>
                     {groupId}
                     <input type="hidden" name="schedule_id" value={s.id} />
-                    <button type="submit" className={removeButton}>{t("common.remove")}</button>
+                    <ConfirmButton message={t("common.confirmAction")} className={removeButton}>{t("common.remove")}</ConfirmButton>
                   </form>
                 </li>
               ))}

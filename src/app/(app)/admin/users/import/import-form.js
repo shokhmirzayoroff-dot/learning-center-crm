@@ -17,7 +17,7 @@ export default function ImportForm({ action, labels }) {
   return (
     <div className="space-y-4">
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-        <label className="min-w-0 flex-1 text-sm font-medium">
+        <label className="min-w-0 flex-1 basis-56 text-sm font-medium">
           {labels.file}
           <input
             type="file"

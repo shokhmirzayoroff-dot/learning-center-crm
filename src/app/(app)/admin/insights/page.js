@@ -97,9 +97,10 @@ function AttendanceTab({ t, month }) {
             <ul className="space-y-3">
               {r.groups.map((g) => (
                 <li key={g.id}>
-                  <div className="mb-1 flex justify-between gap-2 text-sm">
+                  {/* On phones the details go under the name, so the group name is not cut to a few letters. */}
+                  <div className="mb-1 flex flex-col text-sm sm:flex-row sm:justify-between sm:gap-2">
                     <Link href={`/admin/groups/${g.id}`} className="truncate font-medium hover:underline">{g.name}</Link>
-                    <span className="shrink-0 text-muted">
+                    <span className="truncate text-muted sm:shrink-0">
                       {g.teacher ?? "—"} · {t("insights.lessonsCount", { count: g.lessons })} · {t("insights.absences", { count: g.absent })}
                     </span>
                   </div>

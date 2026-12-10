@@ -10,6 +10,7 @@ import ActionForm from "@/components/action-form";
 import { Card, PageHeader } from "@/components/ui";
 import EventFields from "../event-fields";
 import { deleteEventAction, saveEventAction } from "../../promos/actions";
+import ConfirmButton from "@/components/confirm-button";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -62,7 +63,7 @@ export default async function EditEventPage({ params, searchParams }) {
       </Card>
       <form action={deleteEventAction} className="text-right">
         <input type="hidden" name="id" value={event.id} />
-        <button className="rounded-lg border border-danger/40 px-4 py-2 text-sm font-medium text-danger hover:bg-danger-soft">{t("events.delete")}</button>
+        <ConfirmButton message={t("common.confirmAction")} className="rounded-lg border border-danger/40 px-4 py-2 text-sm font-medium text-danger hover:bg-danger-soft">{t("events.delete")}</ConfirmButton>
       </form>
     </div>
   );

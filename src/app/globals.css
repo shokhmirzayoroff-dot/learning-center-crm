@@ -302,3 +302,12 @@ html[data-splash] .splash {
   border-radius: 1rem;
 }
 .note-body hr { border-color: var(--line); margin: 0.8em 0; }
+
+/* Dev-only warning when the page's scripts were blocked (components/dev-scripts-check.js). */
+.dev-scripts-warning {
+  position: fixed; inset: 0 0 auto 0; z-index: 100; visibility: hidden;
+  padding: calc(env(safe-area-inset-top) + 0.5rem) 1rem 0.5rem;
+  background: #b91c1c; color: #fff; font-size: 0.8rem; line-height: 1.3; text-align: center;
+  animation: dev-warning-show 0s 8s forwards;
+}
+@keyframes dev-warning-show { to { visibility: visible; } }
