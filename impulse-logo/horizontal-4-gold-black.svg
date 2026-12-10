@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 400" width="1400" height="400">
+<rect width="1400" height="400" fill="#E8C58A"/>
+<g transform="translate(90 80) scale(1.2)">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="100" cy="100" r="76" stroke="#121212" stroke-width="12"/>
+    <ellipse cx="100" cy="100" rx="32" ry="76" stroke="#121212" stroke-width="5" opacity=".35"/>
+    <path d="M100 24 V176 M24 100 H176" stroke="#121212" stroke-width="5" opacity=".35"/>
+    <path d="M4 116 H52 L64 134 L84 30 L104 154 L118 96 L138 96" stroke="#121212" stroke-width="17"/>
+    <path d="M138 96 L172 58" stroke="#8A5A12" stroke-width="17"/>
+  </g>
+  <path d="M196 30 L156 40 L186 70 Z" fill="#8A5A12" stroke="#8A5A12" stroke-width="8" stroke-linejoin="round"/>
+</g>
+<text x="400" y="225" font-family="Inter Display" font-weight="900" font-size="170" letter-spacing="-5" fill="#121212">IMPULSE</text>
+<text x="408" y="300" font-family="Inter" font-weight="800" font-size="34" letter-spacing="9.5" fill="#121212">CONSULTING <tspan font-weight="300">· STUDY ABROAD</tspan></text>
+</svg>
