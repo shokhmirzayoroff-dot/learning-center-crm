@@ -115,6 +115,7 @@ const en = {
     soonAdmin: "Mark payments on the Payments page.",
   },
   common: {
+    confirmAction: "Are you sure you want to do this?",
     pages: "Pages",
     prevPage: "Previous page",
     nextPage: "Next page",
@@ -1093,6 +1094,7 @@ const en = {
     hint: "Type at least 2 letters.",
     noResults: "Nothing found for \"{q}\".",
     students: "Students",
+    parents: "Parents",
     staff: "Staff",
     groups: "Groups",
     lessons: "Lesson days",
@@ -1269,6 +1271,9 @@ const en = {
     grades: "Grades",
     payments: "Payment history",
     noPayments: "No payment records yet.",
+  },
+  dev: {
+    scriptsBlocked: "Page scripts did not load: buttons will reload the page. Stop the server on the computer and run \"npm run dev\" again (with the latest code).",
   },
 };
 

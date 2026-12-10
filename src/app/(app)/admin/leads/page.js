@@ -9,6 +9,7 @@ import { ButtonLink, PageHeader, inputClass } from "@/components/ui";
 import Icon from "@/components/icons";
 import Pager, { pagerLabels } from "@/components/pager";
 import { LeadBadge } from "./lead-badge";
+import GetForm from "@/components/get-form";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -53,11 +54,11 @@ export default async function LeadsPage({ searchParams }) {
         {LEAD_STATUSES.map((s) => tab(s, t(`leads.statuses.${s}`), counts[s]))}
       </nav>
 
-      <form className="flex gap-2">
+      <GetForm className="flex gap-2">
         {status && <input type="hidden" name="status" value={status} />}
         <input name="q" defaultValue={q} placeholder={t("leads.searchPlaceholder")} aria-label={t("common.search")} className={inputClass} />
         <button type="submit" className="rounded-lg border border-line-strong bg-surface px-4 py-2 hover:bg-soft">{t("common.search")}</button>
-      </form>
+      </GetForm>
 
       {paging.total === 0 ? (
         <p className="rounded-2xl bg-surface px-4 py-3 text-sm text-muted ring-1 ring-line">{total === 0 ? t("leads.emptyAll") : t("leads.empty")}</p>

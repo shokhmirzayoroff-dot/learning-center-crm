@@ -58,7 +58,8 @@ export function search(user, query, { weekdays = [], methods = [] } = {}) {
       .all(p, p, p, p, ...methods, LIMIT);
     return {
       students: users.filter((u) => u.role === "student").slice(0, LIMIT),
-      staff: users.filter((u) => u.role !== "student").slice(0, LIMIT),
+      parents: users.filter((u) => u.role === "parent").slice(0, LIMIT),
+      staff: users.filter((u) => u.role !== "student" && u.role !== "parent").slice(0, LIMIT),
       groups,
       payments,
     };

@@ -1,5 +1,6 @@
 import { LEAVE_REASONS } from "@/lib/groups";
 import { removeButton } from "@/components/ui";
+import ConfirmButton from "@/components/confirm-button";
 
 // Remove a student from a group, saying why: left or graduated (shown in the monthly report).
 export default function RemoveStudentForm({ action, groupId, studentId, t }) {
@@ -12,7 +13,7 @@ export default function RemoveStudentForm({ action, groupId, studentId, t }) {
           <option key={r} value={r}>{t(`groups.reasons.${r}`)}</option>
         ))}
       </select>
-      <button type="submit" className={removeButton}>{t("common.remove")}</button>
+      <ConfirmButton message={t("common.confirmAction")} className={removeButton}>{t("common.remove")}</ConfirmButton>
     </form>
   );
 }

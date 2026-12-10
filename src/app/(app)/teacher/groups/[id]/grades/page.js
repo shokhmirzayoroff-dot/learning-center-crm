@@ -5,6 +5,7 @@ import { MAX_SCORE } from "@/lib/validation";
 import ActionForm from "@/components/action-form";
 import { Card, Field, inputClass, removeButton } from "@/components/ui";
 import { addGrade, deleteGrade } from "../actions";
+import ConfirmButton from "@/components/confirm-button";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -74,7 +75,7 @@ export default async function GradesPage({ params }) {
                 <form action={deleteGrade}>
                   <input type="hidden" name="group_id" value={group.id} />
                   <input type="hidden" name="grade_id" value={g.id} />
-                  <button type="submit" className={removeButton}>{t("teacher.grades.delete")}</button>
+                  <ConfirmButton message={t("common.confirmAction")} className={removeButton}>{t("teacher.grades.delete")}</ConfirmButton>
                 </form>
               </li>
             ))}

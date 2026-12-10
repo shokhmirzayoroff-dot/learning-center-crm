@@ -6,6 +6,7 @@ import { centerSchedule, conflictIds } from "@/lib/groups";
 import { listActiveByRole } from "@/lib/users";
 import { todayWeekday } from "@/lib/dates";
 import { PageHeader, inputClass } from "@/components/ui";
+import GetForm from "@/components/get-form";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -32,7 +33,7 @@ export default async function TimetablePage({ searchParams }) {
     <div className="space-y-4">
       <PageHeader title={t("timetable.title")} back={{ href: "/admin/groups", label: t("groups.title") }} />
 
-      <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+      <GetForm className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <select name="teacher" defaultValue={teacher ?? ""} aria-label={t("groups.teacher")} className={inputClass}>
           <option value="">{t("groups.teacher")}: {t("common.all")}</option>
           {teachers.map((x) => (
@@ -46,7 +47,7 @@ export default async function TimetablePage({ searchParams }) {
           ))}
         </select>
         <button type="submit" className="rounded-lg border border-line-strong bg-surface px-4 py-2 hover:bg-soft">{t("common.search")}</button>
-      </form>
+      </GetForm>
 
       {conflicts.size > 0 && (
         <p className="rounded-xl bg-danger-soft px-4 py-2 text-sm text-danger">{t("timetable.conflicts", { count: conflicts.size })}</p>

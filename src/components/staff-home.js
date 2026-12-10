@@ -31,14 +31,14 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   const money = (amount) => t("home.money", { amount: formatMoney(amount) });
   const pendingText = t("home.pendingLine", { amount: formatMoney(s.pending_amount), count: s.pending_count, date: dueDate(month) });
   const monthName = (m) => `${t(`months.${Number(m.slice(5))}`)} ${m.slice(0, 4)}`;
-  const chartLabels = {
-    title: t("home.income"),
-    vsPrevious: t("home.vsPrevious"),
-    inProgress: t("home.inProgress"),
-    money,
-    monthName,
-    monthShort: (m) => t(`monthsShort.${Number(m.slice(5))}`),
-  };
+  const chartLabels = { title: t("home.income"), vsPrevious: t("home.vsPrevious"), inProgress: t("home.inProgress") };
+  // Texts are made here: a Client Component cannot receive functions.
+  const chartData = incomeByMonth(month, 6).map((d) => ({
+    ...d,
+    name: monthName(d.month),
+    short: t(`monthsShort.${Number(d.month.slice(5))}`),
+    money: money(d.collected),
+  }));
 
   const feed = recentPayments(6).map((p) => ({
     date: p.paid_at, icon: "wallet", tone: "success", title: p.full_name,
@@ -52,6 +52,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
   const monthLink = (delta, label, icon) => (
     <Link
       href={`${basePath}?month=${shiftMonth(month, delta)}`}
+      scroll={false}
       aria-label={label}
       title={label}
       className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/25 hover:bg-white/20"
@@ -136,7 +137,7 @@ export default async function StaffHome({ month, basePath, isSuper }) {
 
       <section className="min-w-0 space-y-3">
         <SectionTitle title={t("home.income")} href={isSuper ? `/super-admin/reports?month=${month}` : undefined} moreLabel={t("nav.reports")} />
-        <IncomeChart data={incomeByMonth(month, 6)} month={month} unfinished={month >= currentMonth()} basePath={basePath} labels={chartLabels} />
+        <IncomeChart key={month} data={chartData} month={month} currentMonth={current} labels={chartLabels} />
       </section>
 
       <div className="grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-4">

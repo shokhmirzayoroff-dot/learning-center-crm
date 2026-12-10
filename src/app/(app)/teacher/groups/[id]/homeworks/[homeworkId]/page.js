@@ -6,6 +6,7 @@ import ActionForm from "@/components/action-form";
 import { Card } from "@/components/ui";
 import HomeworkFields from "../homework-fields";
 import { deleteHomework, updateHomework } from "../../actions";
+import ConfirmButton from "@/components/confirm-button";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -38,9 +39,9 @@ export default async function EditHomeworkPage({ params }) {
         <form action={deleteHomework} className="flex flex-wrap items-center justify-between gap-3">
           {hidden}
           <p className="text-sm text-muted">{t("teacher.homeworks.deleteHint")}</p>
-          <button type="submit" className="rounded-lg border border-danger/40 px-4 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
+          <ConfirmButton message={t("common.confirmAction")} className="rounded-lg border border-danger/40 px-4 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
             {t("teacher.homeworks.delete")}
-          </button>
+          </ConfirmButton>
         </form>
       </Card>
     </div>

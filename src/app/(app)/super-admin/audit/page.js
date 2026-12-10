@@ -7,6 +7,7 @@ import { formatMoney, toId } from "@/lib/format";
 import { paginate } from "@/lib/paging";
 import Pager, { pagerLabels } from "@/components/pager";
 import { PageHeader, inputClass } from "@/components/ui";
+import GetForm from "@/components/get-form";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -63,7 +64,7 @@ export default async function AuditPage({ searchParams }) {
       <PageHeader title={t("audit.title")} back={{ href: "/profile", label: t("nav.profile") }} />
       <p className="-mt-2 text-sm text-muted">{t("audit.intro")}</p>
 
-      <form className="grid gap-2 rounded-xl bg-primary-soft/60 p-3 ring-1 ring-primary/20 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_1fr_auto]">
+      <GetForm className="grid gap-2 rounded-xl bg-primary-soft/60 p-3 ring-1 ring-primary/20 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_1fr_auto]">
         <select name="actor" defaultValue={params.actor ?? ""} aria-label={t("audit.who")} className={inputClass}>
           <option value="">{t("audit.who")}: {t("common.all")}</option>
           {actors.map((a) => (
@@ -80,7 +81,7 @@ export default async function AuditPage({ searchParams }) {
         <input type="date" name="to" defaultValue={filters.to} aria-label={t("audit.to")} className={inputClass} />
         <input name="q" defaultValue={filters.q} placeholder={t("audit.search")} aria-label={t("common.search")} className={inputClass} />
         <button type="submit" className="rounded-lg border border-line-strong bg-surface px-4 py-2 hover:bg-soft">{t("common.search")}</button>
-      </form>
+      </GetForm>
 
       {paging.total === 0 ? (
         <p className="rounded-2xl bg-surface px-4 py-3 text-sm text-muted ring-1 ring-line">{t("audit.empty")}</p>

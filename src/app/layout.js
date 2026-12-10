@@ -2,6 +2,7 @@ import "./globals.css";
 import { getLocale, getT } from "@/i18n";
 import { getTheme } from "@/lib/theme";
 import ServiceWorker from "@/components/service-worker";
+import DevScriptsCheck from "@/components/dev-scripts-check";
 import Splash, { SPLASH_SCRIPT } from "@/components/splash";
 
 export async function generateMetadata() {
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }) {
         <Splash name={t("appName")} />
         {children}
         <ServiceWorker />
+        {process.env.NODE_ENV === "development" && <DevScriptsCheck text={t("dev.scriptsBlocked")} />}
       </body>
     </html>
   );

@@ -11,6 +11,7 @@ import PromoBanner from "@/components/promo-banner";
 import { promoLabels } from "@/components/home-promos";
 import PromoFields from "../promo-fields";
 import { deletePromoAction, savePromoAction } from "../actions";
+import ConfirmButton from "@/components/confirm-button";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -35,7 +36,7 @@ export default async function EditPromoPage({ params }) {
       </Card>
       <form action={deletePromoAction} className="text-right">
         <input type="hidden" name="id" value={promo.id} />
-        <button className="rounded-lg border border-danger/40 px-4 py-2 text-sm font-medium text-danger hover:bg-danger-soft">{t("promos.delete")}</button>
+        <ConfirmButton message={t("common.confirmAction")} className="rounded-lg border border-danger/40 px-4 py-2 text-sm font-medium text-danger hover:bg-danger-soft">{t("promos.delete")}</ConfirmButton>
       </form>
     </div>
   );

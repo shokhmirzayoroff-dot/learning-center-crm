@@ -13,6 +13,7 @@ import StudentCard from "@/components/student-card";
 import ParentCard from "@/components/parent-card";
 import UserFields from "../user-fields";
 import { removeUserPhoto, setUserActive, updateUser, uploadUserPhoto } from "../actions";
+import ConfirmButton from "@/components/confirm-button";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -63,14 +64,14 @@ export default async function EditUserPage({ params, searchParams }) {
           <form action={setUserActive} id="active-form">
             <input type="hidden" name="id" value={user.id} />
             <input type="hidden" name="active" value={user.is_active ? "0" : "1"} />
-            <button
-              type="submit"
+            <ConfirmButton
+              message={user.is_active ? t("common.confirmAction") : undefined}
               className={`rounded-lg px-4 py-2 text-sm font-medium ${
                 user.is_active ? "border border-danger/40 text-danger hover:bg-danger-soft" : "bg-primary text-on-primary hover:bg-primary-hover"
               }`}
             >
               {user.is_active ? t("common.deactivate") : t("common.activate")}
-            </button>
+            </ConfirmButton>
           </form>
         </div>
         {!user.is_active && <p className="mt-2 text-sm text-muted">{t("users.deactivated")}</p>}
