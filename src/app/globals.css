@@ -180,6 +180,35 @@ html[data-splash] .splash {
   animation: shake 0.4s ease-in-out;
 }
 
+/* Wrong login/password: the typed text trembles, breaks into characters and
+   falls down like crumbs (see app/login/crumble-text.js). */
+.crumble {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.crumble-piece {
+  display: inline-block;
+  animation: crumble-fall 0.9s linear both;
+}
+/* The placeholder waits until the crumbs have fallen, then fades back in. */
+.crumbling::placeholder {
+  animation: placeholder-back 1.3s ease both;
+}
+@keyframes placeholder-back {
+  0%, 75% { opacity: 0; }
+}
+@keyframes crumble-fall {
+  0% { transform: none; opacity: 1; }
+  10% { transform: translate(-1.5px, -2px) rotate(-6deg); }
+  20% { transform: translate(1.5px, -3px) rotate(5deg); color: var(--danger); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  70% { opacity: 1; }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.6);
+    opacity: 0;
+    color: var(--danger);
+  }
+}
+
 @keyframes splash-out {
   to {
     opacity: 0;
@@ -245,7 +274,13 @@ html[data-splash] .splash {
   html[data-splash] .splash {
     animation: splash-out 0.3s ease 0.6s forwards;
   }
+  /* No falling: the text just fades away. */
+  .crumble-piece {
+    animation: crumble-fade 0.3s ease both !important;
+    animation-delay: 0s !important;
+  }
 }
+@keyframes crumble-fade { to { opacity: 0; } }
 
 /* Printing: no splash screen. */
 @media print {

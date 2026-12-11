@@ -2,19 +2,32 @@
 
 import { useActionState, useState } from "react";
 import { login } from "./actions";
+import CrumbleText from "./crumble-text";
 
 // `labels` are the translated texts, passed from the server page.
 export default function LoginForm({ labels }) {
   const [state, formAction, pending] = useActionState(login, {});
   const [showPassword, setShowPassword] = useState(false);
+  // What was typed at the last submit: React clears the form after the action,
+  // so we keep a copy to draw the "crumbling" text when login/password is wrong.
+  const [typed, setTyped] = useState({ username: "", password: "" });
+  const crumble = state.wrong && !pending;
 
   const field =
     "flex items-center gap-3 rounded-2xl border border-line bg-soft px-4 transition focus-within:border-primary focus-within:bg-surface focus-within:ring-4 focus-within:ring-primary/15";
   const input = "h-13 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted/70";
 
   return (
-    <form action={formAction} className="mt-6 space-y-4">
-      <div className="fade-up" style={{ animationDelay: "0.35s" }}>
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        const form = e.currentTarget;
+        setTyped({ username: form.username.value, password: form.password.value });
+      }}
+      className="mt-6 space-y-4"
+    >
+      {/* z-index: falling crumbs stay on top of the fields below them. */}
+      <div className="fade-up relative z-20" style={{ animationDelay: "0.35s" }}>
         <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-fg">
           {labels.username}
         </label>
@@ -23,22 +36,25 @@ export default function LoginForm({ labels }) {
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21a8 8 0 0 1 16 0" strokeLinecap="round" />
           </svg>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck="false"
-            placeholder={labels.usernamePlaceholder}
-            defaultValue={state.username ?? ""}
-            required
-            className={input}
-          />
+          <div className="relative min-w-0 flex-1">
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck="false"
+              placeholder={labels.usernamePlaceholder}
+              defaultValue={state.username ?? ""}
+              required
+              className={`${input} ${crumble ? "crumbling" : ""}`}
+            />
+            {crumble && <CrumbleText key={state.at} text={typed.username} />}
+          </div>
         </div>
       </div>
 
-      <div className="fade-up" style={{ animationDelay: "0.45s" }}>
+      <div className="fade-up relative z-10" style={{ animationDelay: "0.45s" }}>
         <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-fg">
           {labels.password}
         </label>
@@ -47,15 +63,20 @@ export default function LoginForm({ labels }) {
             <rect x="4" y="10" width="16" height="11" rx="2.5" />
             <path d="M8 10V7a4 4 0 0 1 8 0v3" strokeLinecap="round" />
           </svg>
-          <input
-            id="password"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder={labels.passwordPlaceholder}
-            required
-            className={input}
-          />
+          <div className="relative min-w-0 flex-1">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder={labels.passwordPlaceholder}
+              required
+              className={`${input} ${crumble ? "crumbling" : ""}`}
+            />
+            {crumble && (
+              <CrumbleText key={state.at} text={showPassword ? typed.password : "•".repeat(typed.password.length)} />
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
