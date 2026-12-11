@@ -15,8 +15,10 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 export async function login(prevState, formData) {
   const username = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  // `at` makes every error a new value, so the form can replay its shake animation.
-  const fail = (error) => ({ error, username, at: Date.now() });
+  // `at` makes every error a new value, so the form can replay its animations.
+  // `wrong`: login or password did not match, so the form crumbles and clears both
+  // fields (we never say which one was wrong, so logins can't be guessed).
+  const fail = (error, wrong = false) => ({ error, username: wrong ? "" : username, wrong, at: Date.now() });
   const t = await getT();
 
   if (!username || !password) {
@@ -41,7 +43,7 @@ export async function login(prevState, formData) {
 
   if (!user || !passwordOk) {
     recordFailure(key);
-    return fail(t("login.errors.invalid"));
+    return fail(t("login.errors.invalid"), true);
   }
   if (!user.is_active) {
     return fail(t("login.errors.disabled"));

@@ -9,6 +9,7 @@ import BottomNav from "@/components/bottom-nav";
 import Brand from "@/components/brand";
 import Icon from "@/components/icons";
 import NavLinks from "@/components/nav-links";
+import PageTransition from "@/components/page-transition";
 import { logout } from "../login/actions";
 
 // Shared frame for all signed-in pages.
@@ -138,7 +139,9 @@ export default async function AppLayout({ children }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-32 md:pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-32 md:pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <PageTransition>{children}</PageTransition>
+      </main>
 
       <BottomNav links={mobileLinks} label={t("nav.menu")} />
     </div>
