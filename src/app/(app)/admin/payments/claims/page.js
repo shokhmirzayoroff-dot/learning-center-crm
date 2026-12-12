@@ -2,9 +2,9 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
-import { claimMonthLabel, claimMonths, listClaims, monthsOwed, pendingClaimCount } from "@/lib/claims";
+import { claimMonthLabel, claimMonths, getClaim, listClaims, monthsOwed, pendingClaimCount } from "@/lib/claims";
 import { localDateTime } from "@/lib/dates";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, toId } from "@/lib/format";
 import { paginate } from "@/lib/paging";
 import ActionForm from "@/components/action-form";
 import Avatar from "@/components/avatar";
@@ -28,11 +28,23 @@ export default async function ClaimsPage({ searchParams }) {
   const status = TABS.includes(params.status) ? params.status : "pending";
   const pending = pendingClaimCount();
   const paging = paginate(listClaims(status), params.page, 20);
+  // Result of the last confirm / reject (the decided claim has left the list).
+  const decided = ["confirmed", "rejected"].includes(params.done) ? getClaim(toId(params.id)) : null;
+  const doneText = decided
+    ? params.done === "confirmed"
+      ? t("claims.confirmed", { name: decided.full_name, status: t(`payments.${params.st === "partial" ? "partial" : "paid"}`) })
+      : t("claims.rejected", { name: decided.full_name })
+    : null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title={t("claims.staffTitle")} back={{ href: "/admin/payments", label: t("payments.title") }} />
       <p className="-mt-2 text-sm text-muted">{t("claims.staffIntro")}</p>
+      {doneText && (
+        <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm font-medium text-success ring-1 ring-success/30">
+          {doneText}
+        </p>
+      )}
 
       <nav className="flex gap-2 overflow-x-auto">
         {TABS.map((key) => (

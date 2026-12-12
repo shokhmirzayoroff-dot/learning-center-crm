@@ -98,6 +98,8 @@ if (others > 0 && !force) {
 
 const started = Date.now();
 const now = today();
+// SQLite UTC time `minutes` ago (rows that happened "earlier today", never in the future).
+const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60000).toISOString().slice(0, 19).replace("T", " ");
 const month = currentMonth();
 const firstMonth = shiftMonth(month, -(MONTHS - 1));
 const hash = bcrypt.hashSync(DEMO_PASSWORD, 10);
@@ -325,7 +327,7 @@ db.transaction(() => {
   for (const [i, c] of unpaidNow.entries()) {
     const amount = i === 2 ? Math.round(c.monthly_fee / 2) : c.monthly_fee;
     const method = ["click", "payme", "card", "transfer", "click"][i];
-    const at = `${now} ${String(8 + i).padStart(2, "0")}:15:00`;
+    const at = minutesAgo((5 - i) * 40);
     const id = db
       .prepare("INSERT INTO payment_claims (student_id, group_id, month, amount, method, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(c.student_id, c.group_id, month, amount, method, i === 1 ? "Otam to'ladi" : null, at).lastInsertRowid;
@@ -356,7 +358,7 @@ db.transaction(() => {
   }
   const askers = db.prepare("SELECT student_id FROM group_students ORDER BY student_id LIMIT 3 OFFSET 20").pluck().all();
   for (const [i, studentId] of askers.entries()) {
-    const at = `${now} ${String(9 + i).padStart(2, "0")}:40:00`;
+    const at = minutesAgo((3 - i) * 35);
     const id = db
       .prepare("INSERT INTO reward_requests (reward_id, student_id, cost, created_at) VALUES (?, ?, 150, ?)")
       .run(rewardIds[0], studentId, at).lastInsertRowid;

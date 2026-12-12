@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { STAFF_ROLES } from "@/lib/permissions";
@@ -26,7 +27,8 @@ export async function confirmClaimAction(formData) {
   const status = confirmClaim(claim, user.id);
   await audit("claim_confirm", { type: "user", id: claim.student_id }, { group: claim.group_name, month: claimMonthLabel(claim), amount: claim.amount });
   revalidatePath("/admin", "layout");
-  return { message: t("claims.confirmed", { name: claim.full_name, status: t(`payments.${status}`) }) };
+  // The confirmed claim leaves the list (and its form with it), so the page shows the result.
+  redirect(`/admin/payments/claims?done=confirmed&id=${claim.id}&st=${status}`);
 }
 
 export async function rejectClaimAction(formData) {
@@ -38,5 +40,5 @@ export async function rejectClaimAction(formData) {
   rejectClaim(claim, user.id, reason);
   await audit("claim_reject", { type: "user", id: claim.student_id }, { group: claim.group_name, month: claimMonthLabel(claim), amount: claim.amount, reason });
   revalidatePath("/admin", "layout");
-  return { message: t("claims.rejected", { name: claim.full_name }) };
+  redirect(`/admin/payments/claims?done=rejected&id=${claim.id}`);
 }

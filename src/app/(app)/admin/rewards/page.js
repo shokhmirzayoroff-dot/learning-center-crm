@@ -52,6 +52,12 @@ export default async function RewardsPage({ searchParams }) {
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title={t("rewards.title")} />
       <p className="-mt-2 text-sm text-muted">{t("rewards.staffIntro")}</p>
+      {/* Result of the last hand-over / rejection (the request has left the list). */}
+      {(params.done === "given" || params.done === "rejected") && (
+        <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm font-medium text-success ring-1 ring-success/30">
+          {t(params.done === "given" ? "rewards.givenDone" : "rewards.rejectedDone")}
+        </p>
+      )}
       <nav className="flex gap-2 overflow-x-auto">
         {TABS.map((key) => (
           <Link

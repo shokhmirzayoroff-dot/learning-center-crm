@@ -26,7 +26,7 @@ export function readProfileDetails(formData, role) {
   for (const field of ["phone", "father_phone", "mother_phone"]) {
     if (values[field] && !PHONE_RE.test(values[field])) return { errorKey: "users.errors.phone" };
   }
-  if (values.birth_date && (!isValidDate(values.birth_date) || values.birth_date > new Date().toISOString().slice(0, 10))) {
+  if (values.birth_date && (!isValidDate(values.birth_date) || values.birth_date > today())) {
     return { errorKey: "profile.errors.birthDate" };
   }
   if (values.address && values.address.length > 200) return { errorKey: "profile.errors.address" };

@@ -18,9 +18,10 @@ export function isValidDate(value) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
 
-// true for 'YYYY-MM' with a real month.
+// true for 'YYYY-MM' with a real month (years 2000-2099: a URL like ?month=0001-01
+// would otherwise reach JS dates, which read years below 100 as 19xx).
 export function isValidMonth(value) {
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value ?? "");
+  return /^20\d{2}-(0[1-9]|1[0-2])$/.test(value ?? "");
 }
 
 // A valid 'YYYY-MM' from a URL param, or the current month.

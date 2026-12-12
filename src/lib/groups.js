@@ -114,10 +114,10 @@ export function centerSchedule() {
               g.teacher_id, t.full_name AS teacher,
               (SELECT COUNT(*) FROM group_students gs WHERE gs.group_id = g.id) AS student_count
        FROM group_schedules s JOIN groups g ON g.id = s.group_id LEFT JOIN users t ON t.id = g.teacher_id
-       WHERE g.end_date IS NULL OR g.end_date >= date('now')
+       WHERE g.end_date IS NULL OR g.end_date >= ?
        ORDER BY s.weekday, s.start_time, g.name`,
     )
-    .all();
+    .all(today());
 }
 
 // Lessons of other groups at an overlapping time on the same weekday that share
@@ -131,9 +131,9 @@ export function findConflicts(group, slot) {
        FROM group_schedules s JOIN groups g ON g.id = s.group_id LEFT JOIN users t ON t.id = g.teacher_id
        WHERE g.id != ? AND s.weekday = ? AND s.start_time < ? AND s.end_time > ?
          AND (g.teacher_id = ? OR (g.room IS NOT NULL AND g.room = ?))
-         AND (g.end_date IS NULL OR g.end_date >= date('now'))`,
+         AND (g.end_date IS NULL OR g.end_date >= ?)`,
     )
-    .all(group.teacher_id, group.room, group.id, slot.weekday, slot.end_time, slot.start_time, group.teacher_id, group.room);
+    .all(group.teacher_id, group.room, group.id, slot.weekday, slot.end_time, slot.start_time, group.teacher_id, group.room, today());
 }
 
 // Each overlapping pair of lessons that share a teacher or a room, as a set of

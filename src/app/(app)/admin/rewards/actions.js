@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n";
 import { getDb } from "@/lib/db";
@@ -44,7 +45,8 @@ export async function giveRewardAction(formData) {
   if (!decideRewardRequest(toId(formData.get("id")), "given", user.id)) return { error: t("claims.errors.decided") };
   await audit("reward_give", { type: "reward_request", id: toId(formData.get("id")) });
   revalidatePath("/admin", "layout");
-  return { message: t("rewards.givenDone") };
+  // The request leaves the list (and its form with it), so the page shows the result.
+  redirect("/admin/rewards?done=given");
 }
 
 export async function rejectRewardAction(formData) {
@@ -55,5 +57,5 @@ export async function rejectRewardAction(formData) {
   if (!decideRewardRequest(toId(formData.get("id")), "rejected", user.id, reason)) return { error: t("claims.errors.decided") };
   await audit("reward_reject", { type: "reward_request", id: toId(formData.get("id")) }, { reason });
   revalidatePath("/admin", "layout");
-  return { message: t("rewards.rejectedDone") };
+  redirect("/admin/rewards?done=rejected");
 }
